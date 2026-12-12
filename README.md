@@ -12,7 +12,7 @@ npm run render:checkout  # out/checkout-short.mp4 に書き出し
 npm run render:traffic   # out/traffic-long.mp4 に書き出し（3D・約30分かかる）
 ```
 
-### 高品質（4K）書き出し：Google Colab の GPU
+### 高品質書き出し（1080p）：Google Colab の GPU
 
 `colab/render_gpu.ipynb` を Colab で開き、ランタイムを GPU にして上から実行します。
 中では `scripts/render-hq.sh` が区切って書き出し、途中で切れても続きから再開します（出力は Google ドライブ）。

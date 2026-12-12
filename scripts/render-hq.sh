@@ -2,13 +2,13 @@
 # 高品質書き出し（GPU向け）。区切って書き出すので、途中で止まっても続きから再開できる。
 #
 # 使い方（例）:
-#   scripts/render-hq.sh                         # TrafficLong を 4K・高品質で out/hq/ に書き出す
+#   scripts/render-hq.sh                         # TrafficLong を 1080p・高品質で out/hq/ に書き出す
 #   COMP=TrafficTest3D SCALE=1 scripts/render-hq.sh
 #
 # 主な設定（環境変数）:
 #   COMP      書き出すコンポジション（既定 TrafficLong）
 #   OUT       出力フォルダ（既定 out/hq）。Colab では Google ドライブのフォルダを指定すると再開が楽
-#   SCALE     解像度の倍率（既定 2 → 1920×1080 を 3840×2160 で書き出す）
+#   SCALE     解像度の倍率（既定 1 → 1920×1080。2 にすると 3840×2160）
 #   GL        WebGL の描き方（既定 angle-egl。GPU が使えないときは swangle）
 #   CHUNK     1区切りのフレーム数（既定 900 = 30秒）
 #   CRF       画質（小さいほど高画質・大きいファイル。既定 14）
@@ -20,7 +20,7 @@ set -euo pipefail
 
 COMP="${COMP:-TrafficLong}"
 OUT="${OUT:-out/hq}"
-SCALE="${SCALE:-2}"
+SCALE="${SCALE:-1}"
 GL="${GL:-angle-egl}"
 CHUNK="${CHUNK:-900}"
 CRF="${CRF:-14}"
