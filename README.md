@@ -31,4 +31,4 @@ node scripts/voicevox.mjs scripts/narration-checkout.json public/voice/checkout
 | 動画 | 形式 | 場所 | 台本・メモ |
 |---|---|---|---|
 | レジ1台 vs 4台（待ち行列） | ショート 1080×1920・約46秒 | `src/videos/checkout/` | [docs/checkout.md](docs/checkout.md) |
-| なぜ何もない道で渋滞が起きるのか（3D） | 長尺 1920×1080・約8分34秒 | `src/videos/traffic/` | [docs/traffic.md](docs/traffic.md) |
+| なぜ何もない道で渋滞が起きるのか（3D） | 長尺 1920×1080・約5分50秒 | `src/videos/traffic/` | [docs/traffic.md](docs/traffic.md) |

@@ -2,7 +2,6 @@
 // 使い方: node scripts/bake-traffic.ts
 import fs from "node:fs";
 import { ABSORB_FROM, BRAKE, CAR_LEN, runRing, stats } from "../src/videos/traffic/sim.ts";
-import { ROAD, roadStats, runRoad } from "../src/videos/traffic/sag.ts";
 
 const L = 230;
 const SEEDS = [1, 2, 3, 4, 5];
@@ -96,31 +95,6 @@ const gaps = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.5].map((T) => avg({ cars: 22,
 // 6. 1台だけ車間1.2秒の車（渋滞吸収車）を入れる
 const oneAbsorber = avg({ cars: 22, absorbers: [11], absorberFrom: ABSORB_FROM });
 
-// 7. サグ（上り坂）：入ってくる台数ごとに、通れた台数・所要時間・遅い車の割合（600〜1200秒、シード3つ）
-const sagSweep = (compensate: boolean) =>
-  [1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300].map((flow) => {
-    let thr = 0;
-    let tt = 0;
-    let slow = 0;
-    let mean = 0;
-    for (const seed of [1, 2, 3]) {
-      const st = roadStats(runRoad({ flow, seed, duration: 1200, compensate }), 600, 1200);
-      thr += st.throughput / 3;
-      tt += st.travelTime / 3;
-      slow += st.slowShare / 3;
-      mean += st.mean / 3;
-    }
-    return {
-      flow,
-      throughput: Math.round(thr),
-      travelTime: Math.round(tt),
-      slowShare: Math.round(slow * 1000) / 1000,
-      speed: kmh(mean),
-      jam: slow > 0.01,
-    };
-  });
-const sag = { road: ROAD, sag: sagSweep(false), compensate: sagSweep(true) };
-
 const out = {
   note: "scripts/bake-traffic.ts で生成。円形道路1周230m、ブレーキ後300〜500秒の平均（シード5つ）",
   length: L,
@@ -132,11 +106,8 @@ const out = {
   jamCount,
   gaps,
   oneAbsorber,
-  sag,
 };
 fs.writeFileSync("src/videos/traffic/data/results.json", JSON.stringify(out, null, 2) + "\n");
 console.log(JSON.stringify({ base, oneAbsorber, jamCount }, null, 0));
 for (const d of density) console.log("cars", d.cars, d.speedIdeal, "->", d.speed, "stop", d.stoppedShare, "flow", d.flowIdeal, "->", d.flow);
-for (const d of sag.sag) console.log("sag", d.flow, d.throughput, d.travelTime, d.slowShare, d.speed);
-for (const d of sag.compensate) console.log("comp", d.flow, d.throughput, d.travelTime, d.slowShare, d.speed);
 for (const d of gaps) console.log("T", d.T, d.speedIdeal, "->", d.speed, "stop", d.stoppedShare, "flow", d.flow);

@@ -850,7 +850,7 @@ export const Next: React.FC = () => {
         次回
       </Headline>
       <Headline top={380} size={84}>
-        <span style={{ color: COLORS.yellow }}>合流</span>で
+        高速道路の<span style={{ color: COLORS.yellow }}>ゆるい上り坂</span>で
         <br />
         なぜ渋滞が起きる？
       </Headline>

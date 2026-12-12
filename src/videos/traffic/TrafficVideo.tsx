@@ -4,7 +4,6 @@ import { Series, staticFile } from "remotion";
 import { Subtitle } from "./components";
 import { NARRATION, NARRATION_TEXT } from "./data";
 import * as S from "./scenes";
-import * as G from "./sagScenes";
 import { FPS } from "./theme";
 
 // 長尺：なぜ何もない道で渋滞が起きるのか（横 1920×1080）
@@ -40,48 +39,26 @@ const LIST: { name: string; C: React.FC; base: number }[] = [
   { name: "abs3", C: S.Abs3, base: 11 },
   { name: "abs4", C: S.Abs4, base: 11 },
   { name: "real", C: S.Real, base: 9 },
-  { name: "sagq", C: G.SagQ, base: 7 },
-  { name: "sag1", C: G.Sag1, base: 13 },
-  { name: "sag2", C: G.Sag2, base: 12 },
-  { name: "sag3", C: G.Sag3, base: 15 },
-  { name: "sag4", C: G.Sag4, base: 12 },
-  { name: "sag5", C: G.Sag5, base: 17 },
-  { name: "sag6", C: G.Sag6, base: 16 },
-  { name: "sag7", C: G.Sag7, base: 15 },
-  { name: "sag8", C: G.Sag8, base: 16 },
-  { name: "sag9", C: G.Sag9, base: 9 },
-  { name: "sag10", C: G.Sag10, base: 14 },
-  { name: "sag11", C: G.Sag11, base: 16 },
-  { name: "advice", C: S.Advice, base: 14 },
+  { name: "advice", C: S.Advice, base: 11 },
   { name: "next", C: S.Next, base: 10 },
 ];
 
 const PAD = 0.6; // 読み終わってから次へ移るまでの余白 [秒]
 
 export const SCENES = LIST.map((s, i) => {
-  if (NARRATION[i].scene !== s.name)
-    throw new Error(`台本とシーンの順番が違います: ${s.name}`);
+  if (NARRATION[i].scene !== s.name) throw new Error(`台本とシーンの順番が違います: ${s.name}`);
   return {
     ...s,
-    durationInFrames: Math.ceil(
-      Math.max(s.base, NARRATION[i].seconds + PAD) * FPS,
-    ),
+    durationInFrames: Math.ceil(Math.max(s.base, NARRATION[i].seconds + PAD) * FPS),
   };
 });
 
-export const TRAFFIC_DURATION = SCENES.reduce(
-  (s, x) => s + x.durationInFrames,
-  0,
-);
+export const TRAFFIC_DURATION = SCENES.reduce((s, x) => s + x.durationInFrames, 0);
 
 export const TrafficVideo: React.FC = () => (
   <Series>
     {SCENES.map(({ name, C, durationInFrames }, i) => (
-      <Series.Sequence
-        key={name}
-        name={name}
-        durationInFrames={durationInFrames}
-      >
+      <Series.Sequence key={name} name={name} durationInFrames={durationInFrames}>
         <C />
         <Subtitle text={NARRATION_TEXT[i]} seconds={NARRATION[i].seconds} />
         <Audio src={staticFile(`voice/traffic/${NARRATION[i].file}`)} />

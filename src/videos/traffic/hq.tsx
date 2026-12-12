@@ -220,14 +220,9 @@ export const HQCar: React.FC<{
   accel: number; // [m/s^2]
   distance: number; // 走った距離 [m]（タイヤの回転）
   highlight?: boolean;
-  // まっすぐな道路などで使う：位置と向きを直接指定（yaw：向き、slope：坂の傾き[rad]）
-  place?: { x: number; y: number; z: number; yaw: number; slope: number };
-}> = ({ angle, radius, color, braking, accel, distance, highlight, place }) => {
-  const x = place ? place.x : Math.cos(angle) * radius;
-  const z = place ? place.z : -Math.sin(angle) * radius;
-  const y = place ? place.y : 0;
-  const rot = useMemo(() => new THREE.Euler(0, 0, 0, "YXZ"), []);
-  rot.set(place ? place.slope : 0, place ? place.yaw : angle, 0, "YXZ");
+}> = ({ angle, radius, color, braking, accel, distance, highlight }) => {
+  const x = Math.cos(angle) * radius;
+  const z = -Math.sin(angle) * radius;
   // ブレーキで前が沈み、加速で後ろが沈む
   const pitch = THREE.MathUtils.clamp(accel * 0.018, -0.07, 0.05);
   const wheelRot = -distance / 0.36;
@@ -243,7 +238,7 @@ export const HQCar: React.FC<{
   );
   paint.color.set(color);
   return (
-    <group position={[x, y, z]} rotation={rot}>
+    <group position={[x, 0, z]} rotation={[0, angle, 0]}>
       <mesh
         geometry={geo.shadow}
         rotation={[-Math.PI / 2, 0, 0]}
@@ -454,7 +449,7 @@ export const StreetLights: React.FC<{ radius: number }> = ({ radius }) => (
 );
 
 /** 高品質モードの舞台：空・太陽・環境光・街 */
-export const HQStage: React.FC<{ ground?: boolean }> = ({ ground = true }) => (
+export const HQStage: React.FC = () => (
   <>
     <Sky />
     <EnvMap />
@@ -476,15 +471,11 @@ export const HQStage: React.FC<{ ground?: boolean }> = ({ ground = true }) => (
       shadow-camera-bottom={-90}
       shadow-camera-far={400}
     />
-    {ground ? (
-      <>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <circleGeometry args={[700, 96]} />
-          <meshStandardMaterial map={groundTex()} roughness={1} />
-        </mesh>
-        <City />
-      </>
-    ) : null}
+    <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <circleGeometry args={[700, 96]} />
+      <meshStandardMaterial map={groundTex()} roughness={1} />
+    </mesh>
+    <City />
   </>
 );
 
