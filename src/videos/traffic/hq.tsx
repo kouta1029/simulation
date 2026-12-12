@@ -492,7 +492,7 @@ export const HQStage: React.FC<{ ground?: boolean }> = ({ ground = true }) => (
  * ポストエフェクトは、キャンバスができた直後の1回目の描画に間に合わない（真っ黒になる）。
  * 準備ができるのを待ってからもう一度描き、それまで書き出しを待たせる。
  */
-const PostWarmUp: React.FC = () => {
+export const PostWarmUp: React.FC = () => {
   const advance = useThree((s) => s.advance);
   const [handle] = useState(() => delayRender("ポストエフェクトの準備"));
   useEffect(() => {

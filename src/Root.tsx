@@ -1,5 +1,6 @@
 import { Composition, Folder } from "remotion";
 import { GpuCheck } from "./GpuCheck";
+import { FPS as SPACE_FPS, MOON_ORBIT_SECONDS, MoonOrbit } from "./videos/space/MoonOrbit";
 import {
   CHECKOUT_DURATION,
   CheckoutVideo,
@@ -74,6 +75,14 @@ export const RemotionRoot: React.FC = () => {
         fps={Traffic.FPS}
         width={Traffic.W}
         height={Traffic.H}
+      />
+      <Composition
+        id="MoonOrbit"
+        component={MoonOrbit}
+        durationInFrames={MOON_ORBIT_SECONDS * SPACE_FPS}
+        fps={SPACE_FPS}
+        width={1920}
+        height={1080}
       />
     </>
   );
