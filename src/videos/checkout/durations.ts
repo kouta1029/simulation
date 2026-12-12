@@ -7,7 +7,7 @@ const PAD = 0.35; // 読み終わってから次へ移るまでの余白 [秒]
 export const NARRATION = manifest.lines;
 export const VOICE_CREDIT = `VOICEVOX:${manifest.speakerName}`;
 
-const base = [90, 90, 300, 120, 90, 300, 120, 90];
+const base = [90, 60, 240, 150, 60, 125, 150, 90];
 
 export const DUR = base.map((b, i) =>
   Math.max(b, Math.ceil((NARRATION[i].seconds + PAD) * FPS)),

@@ -15,6 +15,7 @@ for (const [i, line] of cfg.lines.entries()) {
   q.searchParams.set("speaker", cfg.speaker);
   const query = await (await fetch(q, { method: "POST" })).json();
   query.speedScale = cfg.speedScale ?? 1;
+  query.volumeScale = cfg.volumeScale ?? 1;
   query.prePhonemeLength = 0.05;
   query.postPhonemeLength = 0.1;
   const s = new URL(`${ENGINE}/synthesis`);

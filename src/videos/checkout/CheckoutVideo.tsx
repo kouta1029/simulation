@@ -1,6 +1,6 @@
 import React from "react";
 import { Audio } from "@remotion/media";
-import { Series, staticFile } from "remotion";
+import { interpolate, Sequence, Series, staticFile } from "remotion";
 import { DUR, NARRATION } from "./durations";
 import { Ending, Expect, Hook, Result1, Result2, Run1, Run2, Setup2 } from "./scenes";
 
@@ -18,13 +18,35 @@ export const SCENES = [
 
 export const CHECKOUT_DURATION = SCENES.reduce((s, x) => s + x.durationInFrames, 0);
 
+// 結果カードの行が出るフレーム（ResultCard の fade(12 + i * 18) と合わせる）
+const CARD_ROWS: Record<string, number> = { 結果1: 3, 結果2: 2 };
+
 export const CheckoutVideo: React.FC = () => (
+  <>
+  {/* BGM：コードで合成したオリジナル（scripts/audio/make_bgm.py）。声より約20dB小さく */}
+  <Audio
+    src={staticFile("audio/bgm.wav")}
+    volume={(f) =>
+      0.25 *
+      interpolate(f, [0, 8, CHECKOUT_DURATION - 20, CHECKOUT_DURATION], [0.6, 1, 1, 0], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+      })
+    }
+  />
   <Series>
     {SCENES.map(({ name, component: C, durationInFrames }, i) => (
       <Series.Sequence key={name} name={name} durationInFrames={durationInFrames}>
         <C />
         <Audio src={staticFile(`voice/checkout/${NARRATION[i].file}`)} />
+        {i > 0 ? <Audio src={staticFile("audio/whoosh.wav")} volume={0.3} /> : null}
+        {Array.from({ length: CARD_ROWS[name] ?? 0 }).map((_, r) => (
+          <Sequence key={r} from={12 + r * 18} layout="none">
+            <Audio src={staticFile("audio/ding.wav")} volume={0.35} />
+          </Sequence>
+        ))}
       </Series.Sequence>
     ))}
   </Series>
+  </>
 );

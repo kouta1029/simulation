@@ -23,4 +23,4 @@ node scripts/voicevox.mjs scripts/narration-checkout.json public/voice/checkout
 
 | 動画 | 形式 | 場所 | 台本・メモ |
 |---|---|---|---|
-| レジ1台 vs 4台（待ち行列） | ショート 1080×1920・約57秒（3D） | `src/videos/checkout/` | [docs/checkout.md](docs/checkout.md) |
+| レジ1台 vs 4台（待ち行列） | ショート 1080×1920・約37秒（3D・BGMつき） | `src/videos/checkout/` | [docs/checkout.md](docs/checkout.md) |

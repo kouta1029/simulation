@@ -1,17 +1,34 @@
 import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
+import { Panel3D } from "../Panel3D";
+import { Cam } from "../Store3D";
+import { queueLength } from "../layout";
 import { Background, Caption, SimLabel } from "../components";
 import { mc1, mc2, peakTime1, peakTime2, PART1, run1, run2, RUN_SECONDS, utilization, zeroWaitShare1 } from "../data";
 import { DUR, VOICE_CREDIT } from "../durations";
 import { fmtWait } from "../sim";
-import { COLORS, fontFamily, SAFE } from "../theme";
+import { COLORS, fontFamily, PANEL_A, PANEL_B, SAFE } from "../theme";
 import { Clock, ResultCard, TwoStores } from "./shared";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 
-// 比較の再生速度（比較1はナレーションの長さに合わせて140倍速、比較2は240倍速）
-const RUN1_SPEED = 140;
-const RUN2_SPEED = 240;
+// 比較の再生速度：30分間がシーンの長さにちょうど収まる倍率
+// 比較1：1台の行列が一番長く続いた区間を60倍速で見せる（どの区間かは時計に表示）
+const RUN1_SPEED = 60;
+const RUN1_SPAN = (DUR[2] / 30) * RUN1_SPEED;
+const run1Start = (() => {
+  let best = 0,
+    bestS = 0;
+  for (let s0 = 0; s0 + RUN1_SPAN <= RUN_SECONDS; s0 += 10) {
+    let sum = 0;
+    for (let t = s0; t < s0 + RUN1_SPAN; t += 10) sum += queueLength(run1.a, t);
+    if (sum > best) {
+      best = sum;
+      bestS = s0;
+    }
+  }
+  return bestS;
+})();
 const simAt = (frame: number, speed: number, from = 0) =>
   Math.min(RUN_SECONDS, from + (frame / 30) * speed);
 
@@ -48,11 +65,47 @@ const HookStores: React.FC<{ frame: number }> = ({ frame }) => (
   <Part1Stores t={hookT(frame)} smooth={0.25 * 20} showStats={false} />
 );
 
+/** 冒頭の画面：1台の店だけを大きく映し、行列にカメラで寄る（締めのループでも使う） */
+const HookView: React.FC<{ frame: number }> = ({ frame }) => {
+  const k = interpolate(frame, [0, DUR[0] - 10], [0, 1], { ...clamp, easing: Easing.bezier(0.33, 0, 0.2, 1) });
+  const mix = (a: number, b: number) => a + (b - a) * k;
+  const cam: Cam = {
+    pos: [mix(5.2, 2.9), mix(10, 3.9), mix(10, 5.4)],
+    target: [mix(4.6, 2.4), mix(0, 0.85), mix(-0.6, 0)],
+    fov: mix(30, 34),
+  };
+  const t = hookT(frame);
+  const common = {
+    customers: run1.a,
+    registers: 1,
+    singleLine: false,
+    t,
+    smooth: 0.25 * 20,
+    top: PANEL_A.top,
+    height: PANEL_B.top + PANEL_B.height - PANEL_A.top,
+    label: "レジ1台",
+    color: COLORS.a,
+    showStats: false,
+    cam,
+    extra: (
+      <div style={{ fontFamily, fontWeight: 900, fontSize: 32, color: "#111", background: COLORS.yellow, borderRadius: 12, padding: "2px 14px" }}>
+        いま並んでいる人 {queueLength(run1.a, t)}人
+      </div>
+    ),
+  };
+  return (
+    <>
+      <div style={{ position: "absolute", inset: 0 }}><Panel3D {...common} layer="3d" /></div>
+      <div style={{ position: "absolute", inset: 0, zIndex: 10 }}><Panel3D {...common} layer="html" /></div>
+    </>
+  );
+};
+
 export const Hook: React.FC = () => {
   const f = useCurrentFrame();
   return (
     <Frame>
-      <HookStores frame={f} />
+      <HookView frame={f} />
       <Caption instant lines={["レジを4倍にすると", <span style={{ color: COLORS.yellow }}>待ち時間は何分の1？</span>]} size={66} top={SAFE.top + 48} />
     </Frame>
   );
@@ -70,7 +123,7 @@ export const Expect: React.FC = () => {
 
 export const Run1: React.FC = () => {
   const f = useCurrentFrame();
-  const t = simAt(f, RUN1_SPEED);
+  const t = simAt(f, RUN1_SPEED, run1Start);
   return (
     <Frame>
       <Part1Stores t={t} smooth={0.12 * RUN1_SPEED} />
@@ -124,6 +177,7 @@ export const Setup2: React.FC = () => {
 
 export const Run2: React.FC = () => {
   const f = useCurrentFrame();
+  const RUN2_SPEED = Math.round((RUN_SECONDS - setup2End) / (DUR[5] / 30));
   const t = simAt(f, RUN2_SPEED, setup2End);
   return (
     <Frame>
@@ -142,7 +196,21 @@ export const Result2: React.FC = () => {
   const f = useCurrentFrame();
   return (
     <Frame>
-      <Part2Stores t={peakTime2 - 60 + f * (30 / 30)} smooth={0.25 * 30} dim={0.6} showStats={false} />
+      {/* 背景は「短い列を選ぶ」店だけ（列ごとの差が出ている時間帯をリプレイ） */}
+      <Panel3D
+        customers={run2.a}
+        registers={4}
+        singleLine={false}
+        t={peakTime2 - 60 + f}
+        smooth={0.25 * 30}
+        top={PANEL_A.top}
+        height={PANEL_B.top + PANEL_B.height - PANEL_A.top}
+        label="4台・短い列を選ぶ"
+        color={COLORS.a}
+        showStats={false}
+        dim={0.6}
+        layer="3d"
+      />
       <ResultCard
         frame={f}
         labelA="短い列"
@@ -172,7 +240,7 @@ export const Ending: React.FC = () => {
         </div>
       </div>
       <div style={{ position: "absolute", inset: 0, opacity: back }}>
-        <HookStores frame={0} />
+        <HookView frame={0} />
       </div>
     </Frame>
   );

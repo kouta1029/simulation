@@ -1,5 +1,6 @@
 import React from "react";
 import { ThreeCanvas } from "@remotion/three";
+import { useThree } from "@react-three/fiber";
 import { interpolateColors, useCurrentFrame } from "remotion";
 import * as THREE from "three";
 import { FORK_X, LANE_GAP, laneZ, place, SERVE_X } from "./layout";
@@ -110,6 +111,19 @@ const Register: React.FC<{ z: number; busy: boolean }> = ({ z, busy }) => (
   </group>
 );
 
+export type Cam = { pos: [number, number, number]; target: [number, number, number]; fov: number };
+export const DEFAULT_CAM: Cam = { pos: [5.8, 13.5, 11], target: [5.8, 0, -1.3], fov: 23 };
+
+/** カメラ位置をフレームごとに設定する（useFrame は使わない） */
+const CameraRig: React.FC<{ cam: Cam }> = ({ cam }) => {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  camera.position.set(...cam.pos);
+  camera.fov = cam.fov;
+  camera.updateProjectionMatrix();
+  camera.lookAt(new THREE.Vector3(...cam.target));
+  return null;
+};
+
 /** 1つの店の3Dシーン。客の位置はシミュレーション結果から毎フレーム計算する */
 export const Store3D: React.FC<{
   customers: Customer[];
@@ -120,7 +134,8 @@ export const Store3D: React.FC<{
   width: number;
   height: number;
   accent: string;
-}> = ({ customers, registers, singleLine, t, smooth, width, height, accent }) => {
+  cam?: Cam;
+}> = ({ customers, registers, singleLine, t, smooth, width, height, accent, cam = DEFAULT_CAM }) => {
   const frame = useCurrentFrame();
   const people = place(customers, registers, singleLine, t, smooth);
   const depth = Math.max(registers, 3) * LANE_GAP + 1.6;
@@ -128,11 +143,11 @@ export const Store3D: React.FC<{
     <ThreeCanvas
       width={width}
       height={height}
-      camera={{ position: [5.8, 13.5, 11], fov: 23, near: 0.1, far: 200 }}
-      onCreated={({ camera }) => camera.lookAt(new THREE.Vector3(5.8, 0, -1.3))}
+      camera={{ position: cam.pos, fov: cam.fov, near: 0.1, far: 200 }}
       gl={{ preserveDrawingBuffer: true, antialias: true }}
       style={{ background: "transparent" }}
     >
+      <CameraRig cam={cam} />
       <ambientLight intensity={0.75} />
       <directionalLight position={[6, 12, 8]} intensity={1.6} />
       <directionalLight position={[-6, 6, -6]} intensity={0.4} />
