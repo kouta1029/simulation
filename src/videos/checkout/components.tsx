@@ -61,7 +61,8 @@ export const Caption: React.FC<{
   top?: number;
   size?: number;
   color?: string;
-}> = ({ lines, from = 0, top = SAFE.top + 70, size = 84, color }) => {
+  instant?: boolean; // 1フレーム目から表示（冒頭用）
+}> = ({ lines, from = 0, top = SAFE.top + 70, size = 84, color, instant = false }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
@@ -78,8 +79,8 @@ export const Caption: React.FC<{
         lineHeight: 1.18,
         color: color ?? COLORS.text,
         textShadow: "0 6px 0 rgba(0,0,0,0.55), 0 0 24px rgba(0,0,0,0.6)",
-        opacity: interpolate(frame, [from, from + 4], [0, 1], clamp),
-        scale: interpolate(frame, [from, from + 0.3 * fps], [0.8, 1], {
+        opacity: instant ? 1 : interpolate(frame, [from, from + 4], [0, 1], clamp),
+        scale: instant ? 1 : interpolate(frame, [from, from + 0.3 * fps], [0.8, 1], {
           ...clamp,
           easing: Easing.bezier(0.34, 1.56, 0.64, 1),
         }),

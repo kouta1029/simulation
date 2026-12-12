@@ -12,8 +12,8 @@ export const FPS = 30;
 export const SAFE = { top: 288, bottom: H - 672, left: 65, right: W - 192 };
 
 // 上下2つの店を並べる位置
-export const PANEL_A = { top: 560, height: 320 };
-export const PANEL_B = { top: 910, height: 320 };
+export const PANEL_A = { top: 500, height: 372 };
+export const PANEL_B = { top: 876, height: 372 };
 
 export const COLORS = {
   bg: "#0B1026",

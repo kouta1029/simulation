@@ -8,7 +8,7 @@ YouTube向けシミュレーション動画を [Remotion](https://www.remotion.d
 ```bash
 npm i
 npm run dev              # Remotion Studio でプレビュー（http://localhost:3000）
-npm run render:checkout  # out/checkout-short.mp4 に書き出し
+npm run render:checkout  # out/checkout-short-3d.mp4 に書き出し
 ```
 
 ### ナレーションの作り直し（VOICEVOX）
@@ -23,4 +23,4 @@ node scripts/voicevox.mjs scripts/narration-checkout.json public/voice/checkout
 
 | 動画 | 形式 | 場所 | 台本・メモ |
 |---|---|---|---|
-| レジ1台 vs 4台（待ち行列） | ショート 1080×1920・約46秒 | `src/videos/checkout/` | [docs/checkout.md](docs/checkout.md) |
+| レジ1台 vs 4台（待ち行列） | ショート 1080×1920・約57秒（3D） | `src/videos/checkout/` | [docs/checkout.md](docs/checkout.md) |

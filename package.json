@@ -12,6 +12,7 @@
     "@remotion/cli": "4.0.549",
     "@remotion/google-fonts": "4.0.549",
     "@remotion/media": "4.0.549",
+    "@remotion/three": "4.0.549",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.549"
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@remotion/eslint-config-flat": "4.0.549",
     "@types/react": "19.3.0",
+    "@types/three": "^0.187.0",
     "@types/web": "0.0.166",
     "eslint": "10.15.0",
     "prettier": "3.8.1",
@@ -29,7 +31,7 @@
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
-    "render:checkout": "remotion render CheckoutShort out/checkout-short.mp4"
+    "render:checkout": "remotion render CheckoutShort out/checkout-short-3d.mp4 --gl=swangle"
   },
   "allowScripts": {
     "esbuild": false
