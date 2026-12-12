@@ -7,6 +7,7 @@ import { CAR_LEN, RingRun } from "./sim";
 // 円形道路を3Dで描く。状態はすべて「シミュレーションの時刻 t」から決まる（useFrame は使わない）
 
 const ROAD_W = 7;
+export const ABSORBER_COLOR = "#3D8BFF";
 
 /** 記録の間を直線補間して、時刻 t の車の位置[m]と速度[m/s]を返す */
 export const sampleAt = (run: RingRun, t: number) => {
@@ -19,31 +20,40 @@ export const sampleAt = (run: RingRun, t: number) => {
   }));
 };
 
+/** 時刻 t の平均速度[km/h]と止まっている台数 */
+export const ringStats = (run: RingRun, t: number) => {
+  const cars = sampleAt(run, t);
+  return {
+    mean: (cars.reduce((s, c) => s + c.v, 0) / cars.length) * 3.6,
+    stopped: cars.filter((c) => c.v < 1).length,
+  };
+};
+
+const RED = new THREE.Color("#FF3B3B");
+const YELLOW = new THREE.Color("#FFC93C");
+const GREEN = new THREE.Color("#3DDC84");
+
 /** 速度で色を変える：止まる＝赤、遅い＝黄、ふつう＝緑 */
 export const speedColor = (v: number) => {
   const kmh = v * 3.6;
   const c = new THREE.Color();
-  const red = new THREE.Color("#FF3B3B");
-  const yellow = new THREE.Color("#FFC93C");
-  const green = new THREE.Color("#3DDC84");
-  if (kmh < 12) c.lerpColors(red, yellow, kmh / 12);
-  else c.lerpColors(yellow, green, Math.min(1, (kmh - 12) / 14));
+  if (kmh < 10) c.lerpColors(RED, YELLOW, kmh / 10);
+  else c.lerpColors(YELLOW, GREEN, Math.min(1, (kmh - 10) / 10));
   return c;
 };
 
 const Car: React.FC<{
   angle: number;
   radius: number;
-  color: THREE.Color;
+  color: THREE.Color | string;
   braking: boolean;
   highlight?: boolean;
 }> = ({ angle, radius, color, braking, highlight }) => {
-  // 反時計回りに走る。車の向きは円の接線方向
+  // 反時計回りに走る。車の向きは円の接線方向（前が -z）
   const x = Math.cos(angle) * radius;
   const z = -Math.sin(angle) * radius;
   return (
     <group position={[x, 0, z]} rotation={[0, angle, 0]}>
-      {/* 車体（長さ方向は -z 方向を前にする） */}
       <mesh position={[0, 0.75, 0]} castShadow>
         <boxGeometry args={[1.9, 0.9, CAR_LEN]} />
         <meshStandardMaterial color={color} roughness={0.45} metalness={0.1} />
@@ -67,7 +77,6 @@ const Car: React.FC<{
           <meshStandardMaterial color="#FFFFFF" emissive="#FFFFFF" emissiveIntensity={0.8} />
         </mesh>
       ) : null}
-      {/* タイヤ */}
       {[-1, 1].map((sx) =>
         [-1.4, 1.4].map((sz) => (
           <mesh key={`${sx}${sz}`} position={[sx * 0.95, 0.35, sz]} rotation={[0, 0, Math.PI / 2]}>
@@ -80,65 +89,45 @@ const Car: React.FC<{
   );
 };
 
-export const RingRoad3D: React.FC<{
+/** 1つの円形道路と車たち（TrafficCanvas の中に置く） */
+export const RingWorld: React.FC<{
   run: RingRun;
-  t: number; // シミュレーションの時刻 [s]
-  width: number;
-  height: number;
-  cameraAngle: number; // カメラの回り込み [rad]
-  cameraHeight?: number;
-  cameraDist?: number;
+  t: number;
+  offset?: [number, number];
   highlightCar?: number;
-}> = ({ run, t, width, height, cameraAngle, cameraHeight = 66, cameraDist = 84, highlightCar }) => {
+  absorberCar?: number; // 青く塗る車
+  gapCar?: number; // この車と前の車の間を青く光らせる
+  gapOpacity?: number;
+}> = ({ run, t, offset = [0, 0], highlightCar, absorberCar, gapCar, gapOpacity = 0.5 }) => {
   const L = run.config.length;
   const R = L / (2 * Math.PI);
   const cars = sampleAt(run, t);
   const prev = sampleAt(run, t - 0.3);
+  const N = cars.length;
 
-  // 白い破線（車線の区切り）
   const dashes = useMemo(() => {
     const n = 48;
     return Array.from({ length: n }, (_, i) => (i / n) * Math.PI * 2);
   }, []);
 
-  const camX = Math.cos(cameraAngle) * cameraDist;
-  const camZ = Math.sin(cameraAngle) * cameraDist;
+  let gapArc: { start: number; len: number } | null = null;
+  if (gapCar !== undefined) {
+    const me = cars[gapCar];
+    const lead = cars[(gapCar + 1) % N];
+    let gap = (lead.x % L) - (me.x % L);
+    if (gap < 0) gap += L;
+    const start = (((me.x % L) + CAR_LEN / 2) / L) * Math.PI * 2;
+    const len = (Math.max(0, gap - CAR_LEN) / L) * Math.PI * 2;
+    gapArc = { start, len };
+  }
 
   return (
-    <ThreeCanvas
-      width={width}
-      height={height}
-      shadows
-      camera={{ fov: 40, position: [camX, cameraHeight, camZ], near: 1, far: 2000 }}
-      onCreated={({ camera }) => camera.lookAt(0, 0, 0)}
-      gl={{ antialias: true }}
-    >
-      <CameraSetter x={camX} y={cameraHeight} z={camZ} />
-      <color attach="background" args={["#0B1026"]} />
-      <fog attach="fog" args={["#0B1026", 140, 320]} />
-      <ambientLight intensity={0.55} />
-      <hemisphereLight args={["#BFD4FF", "#20263F", 0.6]} />
-      <directionalLight
-        position={[40, 80, 30]}
-        intensity={2.2}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-60}
-        shadow-camera-right={60}
-        shadow-camera-top={60}
-        shadow-camera-bottom={-60}
-      />
-      {/* 地面 */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[400, 64]} />
-        <meshStandardMaterial color="#1A2A22" roughness={1} />
-      </mesh>
+    <group position={[offset[0], 0, offset[1]]}>
       {/* 道路 */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow>
         <ringGeometry args={[R - ROAD_W / 2, R + ROAD_W / 2, 160]} />
         <meshStandardMaterial color="#3A3F4B" roughness={0.9} />
       </mesh>
-      {/* 縁石の白線 */}
       {[R - ROAD_W / 2 + 0.3, R + ROAD_W / 2 - 0.3].map((r) => (
         <mesh key={r} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]}>
           <ringGeometry args={[r - 0.12, r + 0.12, 160]} />
@@ -155,6 +144,12 @@ export const RingRoad3D: React.FC<{
           <meshStandardMaterial color="#C9CFDB" />
         </mesh>
       ))}
+      {gapArc && gapArc.len > 0.001 ? (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
+          <ringGeometry args={[R - 2.2, R + 2.2, 64, 1, gapArc.start, gapArc.len]} />
+          <meshBasicMaterial color={ABSORBER_COLOR} transparent opacity={gapOpacity} />
+        </mesh>
+      ) : null}
       {/* 中央の芝と木 */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} receiveShadow>
         <circleGeometry args={[R - ROAD_W / 2 - 0.6, 64]} />
@@ -184,23 +179,71 @@ export const RingRoad3D: React.FC<{
             key={i}
             angle={angle}
             radius={R}
-            color={speedColor(c.v)}
+            color={absorberCar === i ? ABSORBER_COLOR : speedColor(c.v)}
             braking={braking}
             highlight={highlightCar === i}
           />
         );
       })}
-    </ThreeCanvas>
+    </group>
   );
 };
 
-/** カメラの位置と向きを props から決める（毎フレーム原点を見る） */
-const CameraSetter: React.FC<{ x: number; y: number; z: number }> = ({ x, y, z }) => {
-  const camera = useThree((s) => s.camera);
+export type Cam = { pos: [number, number, number]; target: [number, number, number]; fov?: number };
+
+/** カメラの位置と向きを props から決める */
+const CameraSetter: React.FC<{ cam: Cam }> = ({ cam }) => {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const [x, y, z] = cam.pos;
+  const [tx, ty, tz] = cam.target;
+  const fov = cam.fov ?? 40;
   useLayoutEffect(() => {
     camera.position.set(x, y, z);
-    camera.lookAt(0, 0, 4);
+    camera.fov = fov;
+    camera.lookAt(tx, ty, tz);
     camera.updateProjectionMatrix();
-  }, [camera, x, y, z]);
+  }, [camera, x, y, z, tx, ty, tz, fov]);
   return null;
 };
+
+/** 3D の舞台（地面・光・カメラ）。中に RingWorld を置く */
+export const TrafficCanvas: React.FC<{
+  width: number;
+  height: number;
+  cam: Cam;
+  children: React.ReactNode;
+}> = ({ width, height, cam, children }) => (
+  <ThreeCanvas width={width} height={height} shadows camera={{ fov: 40, near: 1, far: 2000 }} gl={{ antialias: true }}>
+    <CameraSetter cam={cam} />
+    <color attach="background" args={["#0B1026"]} />
+    <fog attach="fog" args={["#0B1026", 180, 420]} />
+    <ambientLight intensity={0.55} />
+    <hemisphereLight args={["#BFD4FF", "#20263F", 0.6]} />
+    <directionalLight
+      position={[40, 90, 30]}
+      intensity={2.2}
+      castShadow
+      shadow-mapSize={[2048, 2048]}
+      shadow-camera-left={-110}
+      shadow-camera-right={110}
+      shadow-camera-top={80}
+      shadow-camera-bottom={-80}
+    />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <circleGeometry args={[500, 64]} />
+      <meshStandardMaterial color="#1A2A22" roughness={1} />
+    </mesh>
+    {children}
+  </ThreeCanvas>
+);
+
+/** 円を回り込むカメラ（angle: 回り込み、dist: 中心からの距離、height: 高さ） */
+export const orbitCam = (
+  angle: number,
+  dist: number,
+  height: number,
+  target: [number, number, number] = [0, 0, 4],
+): Cam => ({
+  pos: [target[0] + Math.cos(angle) * dist, height, target[2] + Math.sin(angle) * dist],
+  target,
+});

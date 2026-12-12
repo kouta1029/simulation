@@ -12,4 +12,5 @@ export const COLORS = {
   yellow: "#FFD60A",
   red: "#FF3B3B",
   green: "#3DDC84",
+  blue: "#3D8BFF",
 };

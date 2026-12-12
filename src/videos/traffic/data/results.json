@@ -1,0 +1,375 @@
+{
+  "note": "scripts/bake-traffic.ts で生成。円形道路1周230m、ブレーキ後300〜500秒の平均（シード5つ）",
+  "length": 230,
+  "carLength": 4.5,
+  "base": {
+    "cars": 22,
+    "speedIdeal": 22,
+    "speed": 17.3,
+    "speedSd": 8.3,
+    "stoppedShare": 0.093,
+    "flow": 1654,
+    "flowIdeal": 2107,
+    "jam": true
+  },
+  "chain": [
+    {
+      "behind": 0,
+      "minSpeed": 5.8
+    },
+    {
+      "behind": 1,
+      "minSpeed": 8.1
+    },
+    {
+      "behind": 2,
+      "minSpeed": 9
+    },
+    {
+      "behind": 3,
+      "minSpeed": 9.4
+    },
+    {
+      "behind": 4,
+      "minSpeed": 9.4
+    },
+    {
+      "behind": 5,
+      "minSpeed": 9.1
+    },
+    {
+      "behind": 6,
+      "minSpeed": 8.8
+    },
+    {
+      "behind": 7,
+      "minSpeed": 8.3
+    },
+    {
+      "behind": 8,
+      "minSpeed": 7.6
+    },
+    {
+      "behind": 9,
+      "minSpeed": 6.6
+    },
+    {
+      "behind": 10,
+      "minSpeed": 5.1
+    },
+    {
+      "behind": 11,
+      "minSpeed": 2.7
+    },
+    {
+      "behind": 12,
+      "minSpeed": 0
+    },
+    {
+      "behind": 13,
+      "minSpeed": 0
+    },
+    {
+      "behind": 14,
+      "minSpeed": 0
+    },
+    {
+      "behind": 15,
+      "minSpeed": 0
+    },
+    {
+      "behind": 16,
+      "minSpeed": 0
+    },
+    {
+      "behind": 17,
+      "minSpeed": 0
+    },
+    {
+      "behind": 18,
+      "minSpeed": 0
+    },
+    {
+      "behind": 19,
+      "minSpeed": 0
+    },
+    {
+      "behind": 20,
+      "minSpeed": 0
+    },
+    {
+      "behind": 21,
+      "minSpeed": 0
+    }
+  ],
+  "waveSpeed": -56.5,
+  "density": [
+    {
+      "cars": 10,
+      "speedIdeal": 51.3,
+      "speed": 51.6,
+      "speedSd": 0.1,
+      "stoppedShare": 0,
+      "flow": 2242,
+      "flowIdeal": 2229,
+      "jam": false
+    },
+    {
+      "cars": 12,
+      "speedIdeal": 47,
+      "speed": 47.3,
+      "speedSd": 0.1,
+      "stoppedShare": 0,
+      "flow": 2465,
+      "flowIdeal": 2451,
+      "jam": false
+    },
+    {
+      "cars": 14,
+      "speedIdeal": 42,
+      "speed": 42.2,
+      "speedSd": 0.2,
+      "stoppedShare": 0,
+      "flow": 2566,
+      "flowIdeal": 2554,
+      "jam": false
+    },
+    {
+      "cars": 16,
+      "speedIdeal": 36.6,
+      "speed": 36.7,
+      "speedSd": 0.2,
+      "stoppedShare": 0,
+      "flow": 2553,
+      "flowIdeal": 2544,
+      "jam": false
+    },
+    {
+      "cars": 17,
+      "speedIdeal": 33.9,
+      "speed": 34,
+      "speedSd": 0.2,
+      "stoppedShare": 0,
+      "flow": 2511,
+      "flowIdeal": 2505,
+      "jam": false
+    },
+    {
+      "cars": 18,
+      "speedIdeal": 31.3,
+      "speed": 31.3,
+      "speedSd": 0.2,
+      "stoppedShare": 0,
+      "flow": 2452,
+      "flowIdeal": 2448,
+      "jam": false
+    },
+    {
+      "cars": 19,
+      "speedIdeal": 28.8,
+      "speed": 28.8,
+      "speedSd": 0.2,
+      "stoppedShare": 0,
+      "flow": 2378,
+      "flowIdeal": 2376,
+      "jam": false
+    },
+    {
+      "cars": 20,
+      "speedIdeal": 26.4,
+      "speed": 23.3,
+      "speedSd": 4,
+      "stoppedShare": 0.039,
+      "flow": 2022,
+      "flowIdeal": 2295,
+      "jam": true
+    },
+    {
+      "cars": 21,
+      "speedIdeal": 24.2,
+      "speed": 18,
+      "speedSd": 9,
+      "stoppedShare": 0.096,
+      "flow": 1641,
+      "flowIdeal": 2205,
+      "jam": true
+    },
+    {
+      "cars": 22,
+      "speedIdeal": 22,
+      "speed": 17.3,
+      "speedSd": 8.3,
+      "stoppedShare": 0.093,
+      "flow": 1654,
+      "flowIdeal": 2107,
+      "jam": true
+    },
+    {
+      "cars": 24,
+      "speedIdeal": 18.3,
+      "speed": 15.6,
+      "speedSd": 6.7,
+      "stoppedShare": 0.087,
+      "flow": 1626,
+      "flowIdeal": 1908,
+      "jam": true
+    },
+    {
+      "cars": 26,
+      "speedIdeal": 15,
+      "speed": 13.5,
+      "speedSd": 5.2,
+      "stoppedShare": 0.082,
+      "flow": 1531,
+      "flowIdeal": 1697,
+      "jam": true
+    },
+    {
+      "cars": 28,
+      "speedIdeal": 12.2,
+      "speed": 11.4,
+      "speedSd": 4.1,
+      "stoppedShare": 0.08,
+      "flow": 1388,
+      "flowIdeal": 1486,
+      "jam": true
+    },
+    {
+      "cars": 30,
+      "speedIdeal": 9.8,
+      "speed": 9.3,
+      "speedSd": 3.5,
+      "stoppedShare": 0.084,
+      "flow": 1209,
+      "flowIdeal": 1273,
+      "jam": true
+    }
+  ],
+  "jamCount": [
+    {
+      "cars": 18,
+      "jams": 0,
+      "of": 10
+    },
+    {
+      "cars": 19,
+      "jams": 0,
+      "of": 10
+    },
+    {
+      "cars": 20,
+      "jams": 3,
+      "of": 10
+    },
+    {
+      "cars": 21,
+      "jams": 10,
+      "of": 10
+    },
+    {
+      "cars": 22,
+      "jams": 10,
+      "of": 10
+    }
+  ],
+  "gaps": [
+    {
+      "cars": 22,
+      "T": 0.5,
+      "speedIdeal": 33.4,
+      "speed": 20.2,
+      "speedSd": 11.5,
+      "stoppedShare": 0.105,
+      "flow": 1932,
+      "flowIdeal": 3196,
+      "jam": true
+    },
+    {
+      "cars": 22,
+      "T": 0.6,
+      "speedIdeal": 28.7,
+      "speed": 19.3,
+      "speedSd": 10.5,
+      "stoppedShare": 0.102,
+      "flow": 1844,
+      "flowIdeal": 2748,
+      "jam": true
+    },
+    {
+      "cars": 22,
+      "T": 0.7,
+      "speedIdeal": 25,
+      "speed": 18.3,
+      "speedSd": 9.4,
+      "stoppedShare": 0.098,
+      "flow": 1750,
+      "flowIdeal": 2391,
+      "jam": true
+    },
+    {
+      "cars": 22,
+      "T": 0.8,
+      "speedIdeal": 22,
+      "speed": 17.3,
+      "speedSd": 8.3,
+      "stoppedShare": 0.093,
+      "flow": 1654,
+      "flowIdeal": 2107,
+      "jam": true
+    },
+    {
+      "cars": 22,
+      "T": 0.9,
+      "speedIdeal": 19.7,
+      "speed": 19.7,
+      "speedSd": 0.2,
+      "stoppedShare": 0,
+      "flow": 1882,
+      "flowIdeal": 1884,
+      "jam": false
+    },
+    {
+      "cars": 22,
+      "T": 1,
+      "speedIdeal": 17.7,
+      "speed": 17.7,
+      "speedSd": 0.2,
+      "stoppedShare": 0,
+      "flow": 1698,
+      "flowIdeal": 1698,
+      "jam": false
+    },
+    {
+      "cars": 22,
+      "T": 1.2,
+      "speedIdeal": 14.8,
+      "speed": 14.8,
+      "speedSd": 0.2,
+      "stoppedShare": 0,
+      "flow": 1418,
+      "flowIdeal": 1419,
+      "jam": false
+    },
+    {
+      "cars": 22,
+      "T": 1.5,
+      "speedIdeal": 11.9,
+      "speed": 11.9,
+      "speedSd": 0.1,
+      "stoppedShare": 0,
+      "flow": 1136,
+      "flowIdeal": 1136,
+      "jam": false
+    }
+  ],
+  "oneAbsorber": {
+    "cars": 22,
+    "speedIdeal": 22,
+    "speed": 20.2,
+    "speedSd": 0.3,
+    "stoppedShare": 0,
+    "flow": 1929,
+    "flowIdeal": 2107,
+    "jam": false
+  }
+}

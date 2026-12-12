@@ -2,6 +2,7 @@ import { Composition, Folder } from "remotion";
 import { CHECKOUT_DURATION, CheckoutVideo, SCENES } from "./videos/checkout/CheckoutVideo";
 import { FPS, H, W } from "./videos/checkout/theme";
 import { TrafficTest3D } from "./videos/traffic/TrafficTest3D";
+import { SCENES as TRAFFIC_SCENES, TRAFFIC_DURATION, TrafficVideo } from "./videos/traffic/TrafficVideo";
 import * as Traffic from "./videos/traffic/theme";
 
 export const RemotionRoot: React.FC = () => {
@@ -27,6 +28,27 @@ export const RemotionRoot: React.FC = () => {
         fps={FPS}
         width={W}
         height={H}
+      />
+      <Folder name="Traffic-Scenes">
+        {TRAFFIC_SCENES.map((s, i) => (
+          <Composition
+            key={s.name}
+            id={`Traffic-${String(i + 1).padStart(2, "0")}-${s.name}`}
+            component={s.C}
+            durationInFrames={s.durationInFrames}
+            fps={Traffic.FPS}
+            width={Traffic.W}
+            height={Traffic.H}
+          />
+        ))}
+      </Folder>
+      <Composition
+        id="TrafficLong"
+        component={TrafficVideo}
+        durationInFrames={TRAFFIC_DURATION}
+        fps={Traffic.FPS}
+        width={Traffic.W}
+        height={Traffic.H}
       />
       <Composition
         id="TrafficTest3D"

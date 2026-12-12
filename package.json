@@ -35,7 +35,10 @@
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
     "render:checkout": "remotion render CheckoutShort out/checkout-short.mp4",
-    "render:traffic-test": "remotion render TrafficTest3D out/traffic-test-3d.mp4"
+    "render:traffic-test": "remotion render TrafficTest3D out/traffic-test-3d.mp4",
+    "render:traffic": "remotion render TrafficLong out/traffic-long.mp4",
+    "bake:traffic": "node scripts/bake-traffic.ts",
+    "voice:traffic": "node scripts/voicevox.mjs scripts/narration-traffic.json public/voice/traffic"
   },
   "allowScripts": {
     "esbuild": false

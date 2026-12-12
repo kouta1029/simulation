@@ -1,6 +1,6 @@
 // 円形道路の交通シミュレーション（自然渋滞）
 // 人間の運転：IDM（Intelligent Driver Model, Treiber ほか 2000）＋反応の遅れ＋小さなゆらぎ
-// 渋滞吸収車：前の車の動きに合わせず、最近の平均速度で一定に走る（車間が詰まれば安全側にブレーキ）
+// 渋滞吸収車：人間と同じ反応の遅れ・加減速で、車間だけ広くとる
 // すべてシード付き乱数で決定論的に計算する。
 
 export type Driver = "human" | "absorber";
@@ -11,6 +11,7 @@ export type RingConfig = {
   seed: number;
   duration: number; // 計算する時間 [s]
   absorbers?: number[]; // 渋滞吸収車にする車の番号
+  absorberFrom?: number; // 渋滞吸収車がこの時刻から車間をあける運転に切り替える [s]
   T?: number; // 人間の希望車間時間 [s]
   // 指定した車が、指定した時刻に短くブレーキを踏む
   brake?: { car: number; at: number; seconds: number; decel: number };
@@ -22,15 +23,20 @@ export const CAR_LEN = 4.5;
 
 export const HUMAN = {
   v0: 30 / 3.6 * 2, // 希望速度 60km/h（円形道路なので実際は出せない）
-  T: 0.6, // 希望車間時間 [s]
+  T: 0.8, // 希望車間時間 [s]（前の車との時間差。0.8秒はやや詰めた運転）
   s0: 1.0, // 停止時の最小車間 [m]
-  a: 1.2, // 最大加速度 [m/s^2]
+  a: 1.5, // 最大加速度 [m/s^2]
   b: 1.5, // 快適な減速度 [m/s^2]
-  delay: 0.6, // 反応の遅れ [s]
+  delay: 0.3, // 反応の遅れ [s]
 };
 
-// 渋滞吸収車：反応の遅れなし・加速はおだやか
-export const ABSORBER = { v0: HUMAN.v0, s0: 1.0, T: 0.6, a: 2.0, b: 1.5 };
+// 渋滞吸収車：ふつうの人と同じ運転（反応の遅れも同じ）で、車間だけ2.5秒あける
+export const ABSORBER = { ...HUMAN, T: 2.5 };
+
+// 動画の実験条件：1台が10秒後に1.5秒だけ 3m/s^2 で減速
+export const BRAKE = { car: 0, at: 10, seconds: 1.5, decel: 3 };
+// 渋滞吸収車がこの時刻に運転を切り替える
+export const ABSORB_FROM = 150;
 
 const DT = 0.05;
 
@@ -118,11 +124,10 @@ export const runRing = (config: RingConfig): RingRun => {
       if (h.length > lagSteps + 1) h.shift();
       const seen = h[0]; // 少し前の状況を見て反応する
 
-      if (absorber.has(i)) {
-        // 反応の遅れなし・ゆらぎなし。加速が素直で、前との速度差に早めに対応する
-        acc[i] = idm(v[i], gap, dv, ABSORBER.T, ABSORBER);
+      if (k % Math.round(0.5 / DT) === 0) noiseVal[i] = gauss(r) * noise;
+      if (absorber.has(i) && t >= (config.absorberFrom ?? 0)) {
+        acc[i] = idm(seen.v, seen.gap, seen.dv, ABSORBER.T, ABSORBER) + noiseVal[i];
       } else {
-        if (k % Math.round(0.5 / DT) === 0) noiseVal[i] = gauss(r) * noise;
         acc[i] = idm(seen.v, seen.gap, seen.dv, T) + noiseVal[i];
       }
       if (config.brake && config.brake.car === i) {
