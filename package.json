@@ -9,12 +9,17 @@
   },
   "private": true,
   "dependencies": {
+    "@react-three/fiber": "9.8.2",
     "@remotion/cli": "4.0.549",
+    "@remotion/fonts": "4.0.549",
     "@remotion/google-fonts": "4.0.549",
     "@remotion/media": "4.0.549",
+    "@remotion/three": "4.0.549",
+    "@types/three": "0.187.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "remotion": "4.0.549"
+    "remotion": "4.0.549",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@remotion/eslint-config-flat": "4.0.549",
@@ -29,7 +34,8 @@
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
-    "render:checkout": "remotion render CheckoutShort out/checkout-short.mp4"
+    "render:checkout": "remotion render CheckoutShort out/checkout-short.mp4",
+    "render:traffic-test": "remotion render TrafficTest3D out/traffic-test-3d.mp4"
   },
   "allowScripts": {
     "esbuild": false

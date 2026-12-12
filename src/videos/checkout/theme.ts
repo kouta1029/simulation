@@ -1,8 +1,4 @@
-import { loadFont } from "@remotion/google-fonts/NotoSansJP";
-
-export const { fontFamily } = loadFont("normal", {
-  weights: ["500", "700", "900"],
-});
+export { fontFamily } from "../../fonts";
 
 export const W = 1080;
 export const H = 1920;
