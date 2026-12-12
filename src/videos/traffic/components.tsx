@@ -1,13 +1,24 @@
 import React from "react";
-import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+  AbsoluteFill,
+  Easing,
+  interpolate,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
 import { COLORS, fontFamily } from "./theme";
 
-export const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+export const clamp = {
+  extrapolateLeft: "clamp",
+  extrapolateRight: "clamp",
+} as const;
 
 const shadow = "0 4px 0 rgba(0,0,0,0.55), 0 0 22px rgba(0,0,0,0.65)";
 
 /** 左上：シミュレーションであることを常に明示 */
-export const SimLabel: React.FC<{ text?: string }> = ({ text = "交通シミュレーション｜計算モデルによる再現" }) => (
+export const SimLabel: React.FC<{ text?: string }> = ({
+  text = "交通シミュレーション｜計算モデルによる再現",
+}) => (
   <div
     style={{
       position: "absolute",
@@ -29,20 +40,36 @@ export const SimLabel: React.FC<{ text?: string }> = ({ text = "交通シミュ�
 
 /** 色の凡例 */
 export const Legend: React.FC<{ absorber?: boolean }> = ({ absorber }) => (
-  <div style={{ position: "absolute", top: 104, left: 62, color: COLORS.sub, fontFamily, fontWeight: 700, fontSize: 24 }}>
+  <div
+    style={{
+      position: "absolute",
+      top: 104,
+      left: 62,
+      color: COLORS.sub,
+      fontFamily,
+      fontWeight: 700,
+      fontSize: 24,
+    }}
+  >
     <span style={{ color: COLORS.green }}>●</span> 流れている
     <span style={{ color: COLORS.yellow, marginLeft: 20 }}>●</span> ノロノロ
     <span style={{ color: COLORS.red, marginLeft: 20 }}>●</span> 止まっている
     {absorber ? (
       <>
-        <span style={{ color: COLORS.blue, marginLeft: 20 }}>●</span> 車間をあける車
+        <span style={{ color: COLORS.blue, marginLeft: 20 }}>●</span>{" "}
+        車間をあける車
       </>
     ) : null}
   </div>
 );
 
 /** 右上：経過時間・平均速度・止まっている台数 */
-export const Hud: React.FC<{ t: number; mean: number; stopped: number; speed?: string }> = ({ t, mean, stopped, speed }) => (
+export const Hud: React.FC<{
+  t: number;
+  mean: number;
+  stopped: number;
+  speed?: string;
+}> = ({ t, mean, stopped, speed }) => (
   <div
     style={{
       position: "absolute",
@@ -64,18 +91,20 @@ export const Hud: React.FC<{ t: number; mean: number; stopped: number; speed?: s
       平均 {mean.toFixed(0)}
       <span style={{ fontSize: 32 }}> km/h</span>
     </div>
-    <div style={{ fontSize: 32, color: stopped > 0 ? COLORS.red : COLORS.sub }}>止まっている車 {stopped}台</div>
+    <div style={{ fontSize: 32, color: stopped > 0 ? COLORS.red : COLORS.sub }}>
+      止まっている車 {stopped}台
+    </div>
   </div>
 );
 
 /** 2つの道路を並べたときの見出しと数字（x は画面上の中心） */
-export const RingLabel: React.FC<{ x: number; title: string; mean: number; stopped: number; color?: string }> = ({
-  x,
-  title,
-  mean,
-  stopped,
-  color,
-}) => (
+export const RingLabel: React.FC<{
+  x: number;
+  title: string;
+  mean: number;
+  stopped: number;
+  color?: string;
+}> = ({ x, title, mean, stopped, color }) => (
   <div
     style={{
       position: "absolute",
@@ -93,13 +122,18 @@ export const RingLabel: React.FC<{ x: number; title: string; mean: number; stopp
     <div style={{ fontSize: 52, color: color ?? COLORS.text }}>{title}</div>
     <div style={{ fontSize: 34, fontWeight: 700 }}>
       平均 {mean.toFixed(0)} km/h ・{" "}
-      <span style={{ color: stopped > 0 ? COLORS.red : COLORS.sub }}>止まっている {stopped}台</span>
+      <span style={{ color: stopped > 0 ? COLORS.red : COLORS.sub }}>
+        止まっている {stopped}台
+      </span>
     </div>
   </div>
 );
 
 /** 字幕：ナレーションを文ごとに区切って、文字数に応じた時間だけ表示する */
-export const Subtitle: React.FC<{ text: string; seconds: number }> = ({ text, seconds }) => {
+export const Subtitle: React.FC<{ text: string; seconds: number }> = ({
+  text,
+  seconds,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const parts = text.match(/[^。？！…]+[。？！…]*/g) ?? [text];
@@ -184,7 +218,13 @@ export const Dim: React.FC<{ opacity: number }> = ({ opacity }) => (
 /** 結果の比較カード */
 export const CompareCard: React.FC<{
   title: string;
-  rows: { label: string; before: string; after: string; good?: boolean; note?: string }[];
+  rows: {
+    label: string;
+    before: string;
+    after: string;
+    good?: boolean;
+    note?: string;
+  }[];
   beforeLabel: string;
   afterLabel: string;
   from?: number;
@@ -206,21 +246,79 @@ export const CompareCard: React.FC<{
         opacity: interpolate(frame, [from, from + 8], [0, 1], clamp),
       }}
     >
-      <div style={{ fontSize: 48, fontWeight: 900, textAlign: "center", marginBottom: 26 }}>{title}</div>
-      <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr 0.4fr 1fr", rowGap: 22, alignItems: "center" }}>
+      <div
+        style={{
+          fontSize: 48,
+          fontWeight: 900,
+          textAlign: "center",
+          marginBottom: 26,
+        }}
+      >
+        {title}
+      </div>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1.3fr 1fr 0.4fr 1fr",
+          rowGap: 22,
+          alignItems: "center",
+        }}
+      >
         <div />
-        <div style={{ fontSize: 30, color: COLORS.sub, textAlign: "center", fontWeight: 700 }}>{beforeLabel}</div>
+        <div
+          style={{
+            fontSize: 30,
+            color: COLORS.sub,
+            textAlign: "center",
+            fontWeight: 700,
+          }}
+        >
+          {beforeLabel}
+        </div>
         <div />
-        <div style={{ fontSize: 30, color: COLORS.sub, textAlign: "center", fontWeight: 700 }}>{afterLabel}</div>
+        <div
+          style={{
+            fontSize: 30,
+            color: COLORS.sub,
+            textAlign: "center",
+            fontWeight: 700,
+          }}
+        >
+          {afterLabel}
+        </div>
         {rows.map((r, i) => {
-          const o = interpolate(frame, [from + 15 + i * 25, from + 25 + i * 25], [0, 1], clamp);
+          const o = interpolate(
+            frame,
+            [from + 15 + i * 25, from + 25 + i * 25],
+            [0, 1],
+            clamp,
+          );
           return (
             <React.Fragment key={r.label}>
-              <div style={{ fontSize: 36, fontWeight: 700, opacity: o }}>{r.label}</div>
-              <div style={{ fontSize: 58, fontWeight: 900, textAlign: "center", opacity: o, fontVariantNumeric: "tabular-nums" }}>
+              <div style={{ fontSize: 36, fontWeight: 700, opacity: o }}>
+                {r.label}
+              </div>
+              <div
+                style={{
+                  fontSize: 58,
+                  fontWeight: 900,
+                  textAlign: "center",
+                  opacity: o,
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
                 {r.before}
               </div>
-              <div style={{ fontSize: 50, textAlign: "center", color: COLORS.sub, opacity: o }}>→</div>
+              <div
+                style={{
+                  fontSize: 50,
+                  textAlign: "center",
+                  color: COLORS.sub,
+                  opacity: o,
+                }}
+              >
+                →
+              </div>
               <div
                 style={{
                   fontSize: 64,
@@ -232,7 +330,9 @@ export const CompareCard: React.FC<{
                 }}
               >
                 {r.after}
-                {r.note ? <div style={{ fontSize: 28, fontWeight: 700 }}>{r.note}</div> : null}
+                {r.note ? (
+                  <div style={{ fontSize: 28, fontWeight: 700 }}>{r.note}</div>
+                ) : null}
               </div>
             </React.Fragment>
           );
@@ -243,12 +343,12 @@ export const CompareCard: React.FC<{
 };
 
 /** 文字だけのカード（出典の紹介など） */
-export const InfoCard: React.FC<{ lines: React.ReactNode[]; sub?: string; from?: number; top?: number }> = ({
-  lines,
-  sub,
-  from = 0,
-  top = 300,
-}) => {
+export const InfoCard: React.FC<{
+  lines: React.ReactNode[];
+  sub?: string;
+  from?: number;
+  top?: number;
+}> = ({ lines, sub, from = 0, top = 300 }) => {
   const frame = useCurrentFrame();
   return (
     <div
@@ -268,11 +368,25 @@ export const InfoCard: React.FC<{ lines: React.ReactNode[]; sub?: string; from?:
       }}
     >
       {lines.map((l, i) => (
-        <div key={i} style={{ fontSize: 50, fontWeight: 900, lineHeight: 1.35 }}>
+        <div
+          key={i}
+          style={{ fontSize: 50, fontWeight: 900, lineHeight: 1.35 }}
+        >
           {l}
         </div>
       ))}
-      {sub ? <div style={{ marginTop: 22, fontSize: 26, color: COLORS.sub, fontWeight: 500 }}>{sub}</div> : null}
+      {sub ? (
+        <div
+          style={{
+            marginTop: 22,
+            fontSize: 26,
+            color: COLORS.sub,
+            fontWeight: 500,
+          }}
+        >
+          {sub}
+        </div>
+      ) : null}
     </div>
   );
 };

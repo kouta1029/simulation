@@ -3,6 +3,7 @@ import results from "./data/results.json";
 import manifest from "../../../public/voice/traffic/manifest.json";
 import script from "../../../scripts/narration-traffic.json";
 import { ABSORB_FROM, BRAKE, RingRun, runRing } from "./sim";
+import { RoadRun, runRoad } from "./sag";
 
 export { results };
 
@@ -50,3 +51,13 @@ export const NARRATION_TEXT = script.lines.map((l) => l.text);
 /** ゆらぎなし（ブレーキの連鎖を見るため） */
 export const cleanRun = () =>
   memo("clean", () => runRing({ length: L, cars: 22, seed: 1, duration: 60, noise: 0, brake: BRAKE }));
+
+/** サグ（上り坂）のある直線道路。flow：1時間に入ってくる台数、compensate：坂でも速度を保つ */
+export const sagRun = (flow: number, compensate = false) =>
+  memoRoad(`sag${flow}${compensate}`, () => runRoad({ flow, seed: 1, duration: 900, compensate }));
+
+const roadCache = new Map<string, RoadRun>();
+const memoRoad = (key: string, f: () => RoadRun) => {
+  if (!roadCache.has(key)) roadCache.set(key, f());
+  return roadCache.get(key)!;
+};
