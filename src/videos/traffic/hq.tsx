@@ -229,8 +229,8 @@ export const HQCar: React.FC<{
   const paint = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
-        roughness: 0.32,
-        metalness: 0.35,
+        roughness: 0.38,
+        metalness: 0.1,
         clearcoat: 1,
         clearcoatRoughness: 0.08,
       }),
@@ -367,13 +367,13 @@ const City: React.FC = () => {
     const r = rng(77);
     return Array.from({ length: 90 }, () => {
       const a = r() * Math.PI * 2;
-      const d = 150 + r() * 160;
+      const d = 260 + r() * 220;
       return {
         x: Math.cos(a) * d,
         z: Math.sin(a) * d,
         w: 10 + r() * 16,
         d: 10 + r() * 16,
-        h: 12 + r() * 60,
+        h: 15 + r() * 45,
         rot: r() * Math.PI,
       };
     });
@@ -387,7 +387,7 @@ const City: React.FC = () => {
       roughness: 0.8,
       emissive: "#ffffff",
       emissiveMap: t,
-      emissiveIntensity: 1.6,
+      emissiveIntensity: 2.4,
     });
   }, []);
   return (
@@ -453,13 +453,13 @@ export const HQStage: React.FC = () => (
   <>
     <Sky />
     <EnvMap />
-    <fog attach="fog" args={["#6a5470", 160, 520]} />
-    <hemisphereLight args={["#9fb4ff", "#2a2234", 0.55]} />
+    <fog attach="fog" args={["#3b3150", 230, 760]} />
+    <hemisphereLight args={["#9fb4ff", "#2a2234", 0.4]} />
     {/* 低い夕日：長い影 */}
     <directionalLight
       position={[-120, 55, -60]}
       color="#ffc08a"
-      intensity={3.2}
+      intensity={2.8}
       castShadow
       shadow-mapSize={[4096, 4096]}
       shadow-bias={-0.0004}
@@ -529,7 +529,7 @@ export const HQPost: React.FC<{ tiltShift?: number }> = ({ tiltShift = 0 }) => (
         />
       ) : null}
       <Vignette darkness={0.45} offset={0.3} />
-      <ToneMapping mode={ToneMappingMode.AGX} />
+      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
   </>
 );

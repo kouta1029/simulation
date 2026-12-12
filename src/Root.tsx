@@ -1,13 +1,30 @@
 import { Composition, Folder } from "remotion";
-import { CHECKOUT_DURATION, CheckoutVideo, SCENES } from "./videos/checkout/CheckoutVideo";
+import { GpuCheck } from "./GpuCheck";
+import {
+  CHECKOUT_DURATION,
+  CheckoutVideo,
+  SCENES,
+} from "./videos/checkout/CheckoutVideo";
 import { FPS, H, W } from "./videos/checkout/theme";
 import { TrafficTest3D } from "./videos/traffic/TrafficTest3D";
-import { SCENES as TRAFFIC_SCENES, TRAFFIC_DURATION, TrafficVideo } from "./videos/traffic/TrafficVideo";
+import {
+  SCENES as TRAFFIC_SCENES,
+  TRAFFIC_DURATION,
+  TrafficVideo,
+} from "./videos/traffic/TrafficVideo";
 import * as Traffic from "./videos/traffic/theme";
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="GpuCheck"
+        component={GpuCheck}
+        durationInFrames={1}
+        fps={30}
+        width={1600}
+        height={400}
+      />
       <Folder name="Checkout-Scenes">
         {SCENES.map((s, i) => (
           <Composition
