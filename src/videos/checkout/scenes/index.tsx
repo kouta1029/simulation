@@ -3,6 +3,8 @@ import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { Background, Caption, SimLabel } from "../components";
 import { mc1, mc2, peakTime1, run1, run2, RUN_SECONDS } from "../data";
 import { COLORS } from "../theme";
+import { DUR, VOICE_CREDIT } from "../durations";
+import { fontFamily } from "../theme";
 import { Clock, ResultCard, TwoStores } from "./shared";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
@@ -66,7 +68,7 @@ export const Expect: React.FC = () => {
   const f = useCurrentFrame();
   return (
     <Frame>
-      <HookStores frame={f + 90} />
+      <HookStores frame={f + DUR[0]} />
       <Caption lines={["ふつうに考えたら", <span style={{ color: COLORS.yellow }}>「4分の1」？</span>]} size={84} />
     </Frame>
   );
@@ -158,12 +160,15 @@ export const Result2: React.FC = () => {
 /** 締め：問いかけのあと冒頭の画面に戻してループさせる */
 export const Ending: React.FC = () => {
   const f = useCurrentFrame();
-  const back = interpolate(f, [70, 89], [0, 1], clamp);
+  const back = interpolate(f, [DUR[7] - 16, DUR[7] - 1], [0, 1], clamp);
   return (
     <Frame>
       <div style={{ position: "absolute", inset: 0, opacity: 1 - back }}>
         <Part2Stores t={RUN_SECONDS} smooth={0} dim={0.7} showStats={false} />
         <Caption lines={["あなたの近所の店は", <span style={{ color: COLORS.yellow }}>何列？</span>]} size={80} />
+        <div style={{ position: "absolute", top: 1180, left: 0, right: 0, textAlign: "center", fontFamily, fontWeight: 500, fontSize: 28, color: COLORS.sub }}>
+          {VOICE_CREDIT}
+        </div>
       </div>
       <div style={{ position: "absolute", inset: 0, opacity: back }}>
         <HookStores frame={0} />
