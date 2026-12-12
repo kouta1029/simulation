@@ -371,5 +371,178 @@
     "flow": 1929,
     "flowIdeal": 2107,
     "jam": false
+  },
+  "sag": {
+    "road": {
+      "length": 4000,
+      "sagAt": 2600,
+      "sagLen": 300,
+      "grade": 0.03,
+      "downGrade": -0.01
+    },
+    "sag": [
+      {
+        "flow": 1400,
+        "throughput": 1386,
+        "travelTime": 160,
+        "slowShare": 0,
+        "speed": 89.8,
+        "jam": false
+      },
+      {
+        "flow": 1500,
+        "throughput": 1490,
+        "travelTime": 163,
+        "slowShare": 0,
+        "speed": 88.4,
+        "jam": false
+      },
+      {
+        "flow": 1600,
+        "throughput": 1584,
+        "travelTime": 165,
+        "slowShare": 0,
+        "speed": 87.1,
+        "jam": false
+      },
+      {
+        "flow": 1700,
+        "throughput": 1654,
+        "travelTime": 168,
+        "slowShare": 0,
+        "speed": 85.8,
+        "jam": false
+      },
+      {
+        "flow": 1800,
+        "throughput": 1778,
+        "travelTime": 173,
+        "slowShare": 0,
+        "speed": 83.2,
+        "jam": false
+      },
+      {
+        "flow": 1900,
+        "throughput": 1876,
+        "travelTime": 180,
+        "slowShare": 0,
+        "speed": 79.7,
+        "jam": false
+      },
+      {
+        "flow": 2000,
+        "throughput": 1752,
+        "travelTime": 219,
+        "slowShare": 0.189,
+        "speed": 61,
+        "jam": true
+      },
+      {
+        "flow": 2100,
+        "throughput": 1692,
+        "travelTime": 277,
+        "slowShare": 0.429,
+        "speed": 45.1,
+        "jam": true
+      },
+      {
+        "flow": 2200,
+        "throughput": 1698,
+        "travelTime": 313,
+        "slowShare": 0.491,
+        "speed": 40.2,
+        "jam": true
+      },
+      {
+        "flow": 2300,
+        "throughput": 1696,
+        "travelTime": 328,
+        "slowShare": 0.512,
+        "speed": 38.2,
+        "jam": true
+      }
+    ],
+    "compensate": [
+      {
+        "flow": 1400,
+        "throughput": 1380,
+        "travelTime": 152,
+        "slowShare": 0,
+        "speed": 94.4,
+        "jam": false
+      },
+      {
+        "flow": 1500,
+        "throughput": 1486,
+        "travelTime": 154,
+        "slowShare": 0,
+        "speed": 93.5,
+        "jam": false
+      },
+      {
+        "flow": 1600,
+        "throughput": 1578,
+        "travelTime": 155,
+        "slowShare": 0,
+        "speed": 92.5,
+        "jam": false
+      },
+      {
+        "flow": 1700,
+        "throughput": 1674,
+        "travelTime": 157,
+        "slowShare": 0,
+        "speed": 91.3,
+        "jam": false
+      },
+      {
+        "flow": 1800,
+        "throughput": 1780,
+        "travelTime": 160,
+        "slowShare": 0,
+        "speed": 90,
+        "jam": false
+      },
+      {
+        "flow": 1900,
+        "throughput": 1872,
+        "travelTime": 163,
+        "slowShare": 0,
+        "speed": 88.5,
+        "jam": false
+      },
+      {
+        "flow": 2000,
+        "throughput": 1982,
+        "travelTime": 167,
+        "slowShare": 0,
+        "speed": 86.3,
+        "jam": false
+      },
+      {
+        "flow": 2100,
+        "throughput": 2062,
+        "travelTime": 170,
+        "slowShare": 0,
+        "speed": 84.6,
+        "jam": false
+      },
+      {
+        "flow": 2200,
+        "throughput": 2172,
+        "travelTime": 176,
+        "slowShare": 0,
+        "speed": 81.9,
+        "jam": false
+      },
+      {
+        "flow": 2300,
+        "throughput": 2256,
+        "travelTime": 183,
+        "slowShare": 0,
+        "speed": 78.6,
+        "jam": false
+      }
+    ]
   }
 }

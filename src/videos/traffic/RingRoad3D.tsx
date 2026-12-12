@@ -285,8 +285,9 @@ export const TrafficCanvas: React.FC<{
   height: number;
   cam: Cam;
   tiltShift?: number; // 高品質モードのミニチュア風ぼかし（0で無し）
+  ground?: boolean; // 平らな地面と街を置く（まっすぐな道路では自前の地形を使うので false）
   children: React.ReactNode;
-}> = ({ width, height, cam, tiltShift, children }) =>
+}> = ({ width, height, cam, tiltShift, ground = true, children }) =>
   getQuality() === "high" ? (
     <ThreeCanvas
       width={width}
@@ -296,9 +297,11 @@ export const TrafficCanvas: React.FC<{
       gl={{ antialias: false, toneMapping: THREE.NoToneMapping }}
     >
       <CameraSetter cam={cam} />
-      <HQStage />
+      <HQStage ground={ground} />
       {children}
-      {(getInputProps() as { post?: boolean }).post === false ? null : <HQPost tiltShift={tiltShift} />}
+      {(getInputProps() as { post?: boolean }).post === false ? null : (
+        <HQPost tiltShift={tiltShift} />
+      )}
     </ThreeCanvas>
   ) : (
     <ThreeCanvas
@@ -323,10 +326,12 @@ export const TrafficCanvas: React.FC<{
         shadow-camera-top={80}
         shadow-camera-bottom={-80}
       />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[500, 64]} />
-        <meshStandardMaterial color="#1A2A22" roughness={1} />
-      </mesh>
+      {ground ? (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <circleGeometry args={[500, 64]} />
+          <meshStandardMaterial color="#1A2A22" roughness={1} />
+        </mesh>
+      ) : null}
       {children}
     </ThreeCanvas>
   );

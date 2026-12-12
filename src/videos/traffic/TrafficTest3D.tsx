@@ -13,8 +13,16 @@ export const TrafficTest3D: React.FC = () => {
   const s = ringStats(run, t);
   return (
     <AbsoluteFill>
-      <TrafficCanvas width={width} height={height} cam={orbitCam(0.9 + frame * 0.0023, 84, 66)}>
-        <RingWorld run={run} t={t} highlightCar={t > 7 && t < 21 ? 0 : undefined} />
+      <TrafficCanvas
+        width={width}
+        height={height}
+        cam={orbitCam(0.9 + frame * 0.0023, 84, 66)}
+      >
+        <RingWorld
+          run={run}
+          t={t}
+          highlightCar={t > 7 && t < 21 ? 0 : undefined}
+        />
       </TrafficCanvas>
       <SimLabel />
       <Legend />
