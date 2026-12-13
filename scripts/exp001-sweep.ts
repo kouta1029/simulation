@@ -48,8 +48,8 @@ for (const loss of [0, 0.1]) {
 }
 out["latency:signal"] = [runMany("signal", 0, { vehicles: 1200, control: "signal" })];
 
-// 3) 出入りのある街で、入りたい台数を振る：流入制限なし／あり（街の中を 1500 台まで）
-for (const gate of [undefined, 1500]) {
+// 3) 出入りのある街で、入りたい台数を振る：流入制限なし／あり（街の中を 1200 台まで）
+for (const gate of [undefined, 1200]) {
   out[`demand:gate${gate ?? "none"}`] = [1600, 2000, 2400, 2800].map((v) =>
     runMany(`demand gate${gate ?? "-"}`, v, { vehicles: v, demand: { dwell: 60, maxActive: gate } }),
   );

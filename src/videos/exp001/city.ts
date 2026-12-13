@@ -39,6 +39,7 @@ export type CityConfig = {
    * maxActive を決めると、管制AIが「街の中の台数」がそれを超えないよう流入を止める（流入制限）。
    */
   demand?: { dwell: number; maxActive?: number };
+  debug?: boolean;
 };
 
 export const DT = 0.1;
@@ -330,6 +331,17 @@ export const runCity = (cfg: CityConfig): CityRun => {
     veh.tripLeft = veh.tripLen;
   }
   let gateWaiting = 0; // 流入待ちの台数（記録用）
+  let gateOrder: Vehicle[] | null = null;
+  // 流入制限がある場合、上限を超える分は最初から街の外で待たせる
+  if (cfg.demand?.maxActive !== undefined) {
+    for (const veh of V.slice(cfg.demand.maxActive)) {
+      const q = queues[veh.link];
+      q.splice(q.indexOf(veh.id), 1);
+      veh.parked = true;
+      veh.readyAt = r() * cfg.demand.dwell;
+      veh.tripStart = veh.readyAt;
+    }
+  }
 
   const greenFor = (node: number, din: number, t: number) => {
     // 南北（din=1,3）が前半、東西が後半。各相の最後3秒は黄（新たな進入なし）
@@ -342,11 +354,14 @@ export const runCity = (cfg: CityConfig): CityRun => {
     return { green: ns ? inNS : inEW, endIn: ns ? end - ph : end - ph };
   };
 
-  const tilesFree = (node: number, m: Movement, tA: number, vc: number, t: number) => {
+  // タイルを使う時間帯：停止線を速さ ve で越え、加速しながら抜ける（遅れに備えて後ろを長めにとる）
+  const tileSpan = (tl: { sFrom: number; sTo: number }, tA: number, ve: number, vc: number) => {
     const buf = 0.6;
+    return [tA + arrivalTime(tl.sFrom, ve, vc) - buf, tA + arrivalTime(tl.sTo, ve, vc) * 1.2 + buf];
+  };
+  const tilesFree = (node: number, m: Movement, tA: number, ve: number, vc: number, t: number) => {
     for (const tl of m.tiles) {
-      const t0 = tA + tl.sFrom / vc - buf;
-      const t1 = tA + tl.sTo / (vc * 0.75) + buf;
+      const [t0, t1] = tileSpan(tl, tA, ve, vc);
       for (const iv of table[node][tl.tile]) {
         if (iv.t1 < t) continue;
         if (t0 < iv.t1 && iv.t0 < t1) return false;
@@ -354,9 +369,11 @@ export const runCity = (cfg: CityConfig): CityRun => {
     }
     return true;
   };
-  const reserve = (node: number, m: Movement, tA: number, vc: number, vid: number) => {
-    const buf = 0.6;
-    for (const tl of m.tiles) table[node][tl.tile].push({ t0: tA + tl.sFrom / vc - buf, t1: tA + tl.sTo / (vc * 0.75) + buf, id: vid });
+  const reserve = (node: number, m: Movement, tA: number, ve: number, vc: number, vid: number) => {
+    for (const tl of m.tiles) {
+      const [t0, t1] = tileSpan(tl, tA, ve, vc);
+      table[node][tl.tile].push({ t0, t1, id: vid });
+    }
   };
   const release = (node: number, vid: number) => {
     for (const list of table[node]) {
@@ -397,6 +414,8 @@ export const runCity = (cfg: CityConfig): CityRun => {
     const vAt = vReq * Math.max(0, 1 - lat * 0.35);
     const dAt = Math.max(0.5, Dreq - ((vReq + vAt) / 2) * lat);
     let tA = tReq + lat + arrivalTime(dAt, vAt, vc);
+    // 停止線を越えるときの速さ（止まりかけの車は遅い）
+    const ve = Math.max(1, Math.min(vc, Math.sqrt(vAt * vAt + 2 * AV.a * dAt)));
     tA = Math.max(tA, t + 0.3);
     if (!exitHasRoom(veh)) return null;
     // 長く待っている他の方向の車がいるなら譲る（優先権の強制調停）
@@ -416,8 +435,8 @@ export const runCity = (cfg: CityConfig): CityRun => {
       if (!gNow.green || !g.green) return null;
       if (tA - t + m.len / vc > gNow.endIn + 3) return null; // 黄が終わるまでに抜けきれない
     }
-    if (!tilesFree(veh.node, m, tA, vc, t)) return null;
-    return { tA, vc };
+    if (!tilesFree(veh.node, m, tA, ve, vc, t)) return null;
+    return { tA, vc, ve };
   };
 
   const samples: Sample[] = [];
@@ -436,12 +455,15 @@ export const runCity = (cfg: CityConfig): CityRun => {
     if (step % 50 === 0) purge(t);
 
     // ---- 0) 街の外から入ってくる車（流入制限があれば台数を守る）
+    if (step % 10 === 0) gateOrder = null;
     if (cfg.demand) {
       let active = 0;
       for (const veh of V) if (!veh.parked) active++;
       const limit = cfg.demand.maxActive ?? Infinity;
       gateWaiting = 0;
-      for (const veh of V) {
+      // 入りたくなった順（先着順）に入れる
+      if (step % 10 === 0 || !gateOrder) gateOrder = V.filter((v) => v.parked).sort((a, b) => a.readyAt - b.readyAt);
+      for (const veh of gateOrder) {
         if (!veh.parked || t < veh.readyAt) continue;
         if (active >= limit) {
           gateWaiting++;
@@ -494,7 +516,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
         const g = decide(veh, t, t, D, veh.v);
         if (g) {
           veh.res = { tA: g.tA, vc: g.vc, known: true, knownAt: t, lost: false };
-          reserve(veh.node, moveOf(linkDir(veh.link), veh.turn), g.tA, g.vc, veh.id);
+          reserve(veh.node, moveOf(linkDir(veh.link), veh.turn), g.tA, g.ve, g.vc, veh.id);
         }
         continue;
       }
@@ -503,7 +525,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
       const g = decide(veh, tArrive, t, D, veh.v);
       const lost = r() < cfg.loss;
       if (g) {
-        reserve(veh.node, moveOf(linkDir(veh.link), veh.turn), g.tA, g.vc, veh.id);
+        reserve(veh.node, moveOf(linkDir(veh.link), veh.turn), g.tA, g.ve, g.vc, veh.id);
         veh.res = lost ? null : { tA: g.tA, vc: g.vc, known: false, knownAt: -1, lost: false };
         veh.pendingResult = lost ? "lost" : "grant";
         // 失われた返答は、時間切れ（遅延＋1秒）まで分からない
@@ -564,11 +586,16 @@ export const runCity = (cfg: CityConfig): CityRun => {
           const tail = V[ex[ex.length - 1]];
           a = Math.min(a, idmAcc(veh.v, m.len - veh.s + tail.s - CAR_LEN, veh.v - tail.v, AV.v0));
         }
-        // 同じ通り道を先に行く車（同じ道路から先に入った車）
+        // 同じ出口へ向かう車（同じ道路から先に入った車や、別の方向から合流する車）のうち、出口に近い車に続く
+        const myLeft = m.len - veh.s;
+        const myExit = exitLink(veh);
         for (const o of inXByNode.get(veh.node) ?? []) {
-          if (o === veh || o.link !== veh.link || o.s <= veh.s) continue;
-          const sameExit = turnTo(linkDir(o.link), o.turn) === turnTo(linkDir(veh.link), veh.turn);
-          if (o.turn === veh.turn || sameExit) a = Math.min(a, idmAcc(veh.v, o.s - veh.s - CAR_LEN, veh.v - o.v, AV.v0));
+          if (o === veh) continue;
+          const mo = moveOf(linkDir(o.link), o.turn);
+          const sameLane = o.link === veh.link && o.turn === veh.turn && o.s > veh.s;
+          const oLeft = mo.len - o.s;
+          if (sameLane) a = Math.min(a, idmAcc(veh.v, o.s - veh.s - CAR_LEN, veh.v - o.v, AV.v0));
+          else if (exitLink(o) === myExit && oLeft < myLeft) a = Math.min(a, idmAcc(veh.v, myLeft - oLeft - CAR_LEN, veh.v - o.v, AV.v0));
         }
       }
       accs[veh.id] = Math.max(-AV.bMax, Math.min(AV.a, a));
@@ -660,7 +687,11 @@ export const runCity = (cfg: CityConfig): CityRun => {
           const B = list[j];
           const pa = pointOnMove(moveOf(linkDir(A.link), A.turn), A.s);
           const pb = pointOnMove(moveOf(linkDir(B.link), B.turn), B.s);
-          if (Math.hypot(pa.x - pb.x, pa.z - pb.z) < 1.6) conflicts++;
+          if (Math.hypot(pa.x - pb.x, pa.z - pb.z) < 1.6) {
+            conflicts++;
+            if (cfg.debug)
+              console.log("conflict", t.toFixed(1), A.node, `${linkDir(A.link)}${A.turn}`, A.s.toFixed(1), A.v.toFixed(1), A.res?.tA.toFixed(1), "|", `${linkDir(B.link)}${B.turn}`, B.s.toFixed(1), B.v.toFixed(1), B.res?.tA.toFixed(1));
+          }
         }
       }
     }
