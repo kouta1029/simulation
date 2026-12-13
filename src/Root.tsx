@@ -1,5 +1,6 @@
 import { Composition, Folder } from "remotion";
 import { GpuCheck } from "./GpuCheck";
+import { SIMULOG_TEST_SECONDS, SimulogTest } from "./videos/simulog/SimulogTest";
 import { FPS as SPACE_FPS, MOON_ORBIT_SECONDS, MoonOrbit } from "./videos/space/MoonOrbit";
 import {
   CHECKOUT_DURATION,
@@ -75,6 +76,14 @@ export const RemotionRoot: React.FC = () => {
         fps={Traffic.FPS}
         width={Traffic.W}
         height={Traffic.H}
+      />
+      <Composition
+        id="SimulogTest"
+        component={SimulogTest}
+        durationInFrames={SIMULOG_TEST_SECONDS * 30}
+        fps={30}
+        width={1920}
+        height={1080}
       />
       <Composition
         id="MoonOrbit"
