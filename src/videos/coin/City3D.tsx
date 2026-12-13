@@ -18,13 +18,13 @@ const CameraRig: React.FC<{ cam: Cam }> = ({ cam }) => {
 };
 
 // 決まった乱数（毎回同じ街並みになるように）
-const rand = (i: number) => {
+export const rand = (i: number) => {
   const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
 
 /** 窓の模様（4mおきの窓。点いている窓はランダム） */
-const windowTexture = (cols: number, rows: number, seed: number) => {
+export const windowTexture = (cols: number, rows: number, seed: number) => {
   const px = 8;
   const canvas = document.createElement("canvas");
   canvas.width = cols * px;
