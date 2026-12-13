@@ -53,3 +53,10 @@ export const speedAt = (kind: "vac" | "air", t: number) => {
   if (landed) return kind === "vac" ? V_VAC : air.speed(T_AIR);
   return kind === "vac" ? vacuum.speed(t) : air.speed(t);
 };
+
+// 発泡スチロール（ビーズ法EPS・密度20kg/m³程度）の圧縮強さ。約100kPaとして、
+// 面を下にした硬貨が一定の抵抗（強さ×面積）を受けながら止まるまでの深さを目安として出す
+export const FOAM_STRENGTH = 100e3; // [Pa]
+export const FOAM_FORCE = FOAM_STRENGTH * Math.PI * (COINS.yen1.diameter / 2) ** 2; // 約31N
+export const DENT_VAC = KE_VAC / FOAM_FORCE; // 約0.094m
+export const DENT_AIR = KE_AIR / FOAM_FORCE; // 約0.0007m

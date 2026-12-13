@@ -8,7 +8,7 @@ import { City3D, CoinState } from "./City3D";
 import { DROP_RATE, DUR, VOICE_CREDIT } from "./durations";
 import { CoinTag, DropClock, Ghosts, Impact } from "./Overlay";
 import {
-  air, ENERGY_RATIO, EQUIV_DROP, heightAt, KE_AIR, KE_VAC, kmh, speedAt, T_AIR, T_VAC, VT, VT_EDGE,
+  air, DENT_AIR, DENT_VAC, ENERGY_RATIO, EQUIV_DROP, heightAt, kmh, speedAt, T_AIR, T_VAC, VT, VT_EDGE,
 } from "./physics";
 
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
@@ -214,7 +214,6 @@ export const AirLands: React.FC = () => {
 // ⑥ 結果
 export const Result: React.FC = () => {
   const f = useCurrentFrame();
-  const kj = (j: number) => (j >= 0.1 ? `${j.toFixed(1)}J` : `${j.toFixed(3)}J`);
   return (
     <Frame cam={WIDE} coins={dropCoins(T_AIR)}>
       <AbsoluteFill style={{ background: "rgba(5,8,24,0.45)", zIndex: 15 }} />
@@ -226,10 +225,10 @@ export const Result: React.FC = () => {
         rows={[
           { label: "着地まで", a: `${T_VAC.toFixed(1)}秒`, b: `${Math.round(T_AIR)}秒` },
           { label: "着地の速さ", a: `${Math.round(kmh(speedAt("vac", T_VAC)))}km/h`, b: `${Math.round(kmh(VT))}km/h` },
-          { label: "勢い", a: kj(KE_VAC), b: kj(KE_AIR) },
+          { label: "めり込み", a: `約${Math.round(DENT_VAC * 100)}cm`, b: `${(DENT_AIR * 1000).toFixed(1)}mm` },
         ]}
         notes={[
-          `勢いは約${Math.round(ENERGY_RATIO / 10) * 10}分の1`,
+          `ぶつかる勢いは約${Math.round(ENERGY_RATIO / 10) * 10}分の1`,
           `＝${EQUIV_DROP.toFixed(1)}mから落としたのと同じ速さ`,
         ]}
       />
@@ -310,7 +309,7 @@ export const Why: React.FC = () => {
 // ⑧ 締め：10円玉で冒頭の画面に戻る（ループ）
 export const Ending: React.FC = () => {
   const f = useCurrentFrame();
-  const k = interpolate(f, [6, DUR[7] - 4], [1, 0], { ...clamp, easing: ease });
+  const k = interpolate(f, [6, DUR[8] - 4], [1, 0], { ...clamp, easing: ease });
   return (
     <>
       <HookView k={k} kind="yen10" />

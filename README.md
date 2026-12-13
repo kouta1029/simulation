@@ -26,4 +26,4 @@ node scripts/voicevox.mjs scripts/narration-coin.json public/voice/coin
 | 動画 | 形式 | 場所 | 台本・メモ |
 |---|---|---|---|
 | レジ1台 vs 4台（待ち行列） | ショート 1080×1920・約37秒（3D・BGMつき） | `src/videos/checkout/` | [docs/checkout.md](docs/checkout.md) |
-| 300mのビルから1円玉（空気抵抗） | ショート 1080×1920・約36秒（3D・BGMつき） | `src/videos/coin/` | [docs/coin.md](docs/coin.md) |
+| 300mのビルから1円玉（空気抵抗） | ショート 1080×1920・約41秒（3D・BGMつき） | `src/videos/coin/` | [docs/coin.md](docs/coin.md) |

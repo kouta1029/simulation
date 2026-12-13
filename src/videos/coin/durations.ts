@@ -12,7 +12,7 @@ export const VOICE_CREDIT = `VOICEVOX:${manifest.speakerName}`;
 export const DROP_SPEED = 1.5;
 const dropFrames = Math.round((T_VAC / DROP_SPEED) * FPS);
 
-const base = [110, 75, dropFrames, 120, 100, 130, 110, 110];
+const base = [110, 75, dropFrames, 120, 100, 150, 130, 110, 110];
 
 export const DUR = base.map((b, i) => Math.max(b, Math.ceil((NARRATION[i].seconds + PAD) * FPS)));
 // 落下シーンが音声で延びた場合は、その長さで着地するよう速さを合わせる
