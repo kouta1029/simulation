@@ -38,15 +38,8 @@ def striped(a):
     return min(np.abs(a[:-p] - a[p:]).mean() for p in range(20, 90))
 
 def glitches():
-    a = [small(f) for f in files]
-    d = lambda i, j: np.abs(a[i] - a[j]).mean()
-    bad = []
-    for i in range(len(a)):
-        p, n = max(0, i - 1), min(len(a) - 1, i + 1)
-        lonely = 0 < i < len(a) - 1 and d(i, p) > 12 and d(i, n) > 12 and d(p, n) < 6
-        if striped(a[i]) < 14 or lonely:
-            bad.append(i)
-    return bad
+    # 前後のコマとの差では判定しない（画面の揺れやカットの切りかえを壊れたコマと見まちがえるため）
+    return [i for i, f in enumerate(files) if striped(small(f)) < 14]
 
 for attempt in range(4):
     bad = glitches()
