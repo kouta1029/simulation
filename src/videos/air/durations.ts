@@ -1,12 +1,5 @@
-import manifest from "../../../public/voice/air/manifest.json";
-
-const FPS = 30;
-const PAD = 0.4;
-
-export const NARRATION = manifest.lines;
-export const VOICE_CREDIT = `VOICEVOX:${manifest.speakerName}`;
-
-const base = [120, 110, 95, 110, 120, 110, 135];
-export const DUR = base.map((b, i) => Math.max(b, Math.ceil((NARRATION[i].seconds + PAD) * FPS)));
+// 各シーンの長さ [フレーム]。ナレーションなし・文字だけなので、読み切れる長さにする
+// （目安：1秒に4文字。見出し＋補足を読んで、映像を見る余裕を足す）
+export const DUR = [180, 180, 150, 180, 180, 180, 210];
 export const START = DUR.map((_, i) => DUR.slice(0, i).reduce((s, x) => s + x, 0));
 export const TOTAL = DUR.reduce((s, x) => s + x, 0);

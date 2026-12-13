@@ -5,6 +5,8 @@
 
 使い方: python3 scripts/render_clean.py CoinShort out/coin-short-final.mp4
 （このクラウド環境では環境変数 REMOTION_BROWSER=/opt/pw-browsers/chromium を指定）
+ナレーションのない静かな動画は、音量を上げないよう環境変数 LOUDNORM=off を付ける
+（YouTube は大きすぎる音は下げるが、小さい音は上げない。BGMだけの動画を -14 LUFS まで上げるとうるさくなる）
 """
 import glob, os, shutil, subprocess, sys
 import numpy as np
@@ -62,7 +64,7 @@ pattern = os.path.join(frames, os.path.basename(files[0]).rsplit("-", 1)[0] + "-
 run([
     "ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", pattern, "-i", audio,
     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-preset", "slow",
-    "-af", "loudnorm=I=-14:TP=-1.0:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
+    *([] if os.environ.get("LOUDNORM") == "off" else ["-af", "loudnorm=I=-14:TP=-1.0:LRA=11"]), "-ar", "48000", "-c:a", "aac", "-b:a", "192k",
     "-shortest", "-movflags", "+faststart", out,
 ])
 shutil.rmtree(work)

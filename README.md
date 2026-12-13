@@ -19,7 +19,6 @@ VOICEVOX エンジンを起動して（例：`docker run -p 50021:50021 voicevox
 ```bash
 node scripts/voicevox.mjs scripts/narration-checkout.json public/voice/checkout
 node scripts/voicevox.mjs scripts/narration-coin.json public/voice/coin
-node scripts/voicevox.mjs scripts/narration-air.json public/voice/air
 ```
 
 ## 動画一覧
@@ -28,4 +27,4 @@ node scripts/voicevox.mjs scripts/narration-air.json public/voice/air
 |---|---|---|---|
 | レジ1台 vs 4台（待ち行列） | ショート 1080×1920・約37秒（3D・BGMつき） | `src/videos/checkout/` | [docs/checkout.md](docs/checkout.md) |
 | 300mのビルから1円玉（空気抵抗） | ショート 1080×1920・約24秒（3D・BGMつき） | `src/videos/coin/` | [docs/coin.md](docs/coin.md) |
-| もし空気が1分だけ消えたら？（もしも系） | ショート 1080×1920・約31秒（ローポリ3D・音つき） | `src/videos/air/` | [docs/air.md](docs/air.md) |
+| もし空気が1分だけ消えたら？（もしも系） | ショート 1080×1920・約42秒（ローポリ3D・文字だけ・BGMつき） | `src/videos/air/` | [docs/air.md](docs/air.md) |

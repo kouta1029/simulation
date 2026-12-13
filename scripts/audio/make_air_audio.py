@@ -2,7 +2,7 @@
 使い方: python3 scripts/audio/make_air_audio.py public/audio/air
 - city.wav     街の環境音（車の走行音・遠くの雑踏・横断歩道の誘導音ふうの電子音）
 - heart.wav    心臓の音（空気がない間、体の中を伝わって聞こえる自分の音）
-- bgm.wav      静かな緊張感のあるBGM（Am - F - C - E）。空気がある間（冒頭と最後）だけ流す
+- bgm-soft.wav ゆっくりした静かなBGM。全編に小さく流す
 """
 import sys, os, wave
 import numpy as np
@@ -67,24 +67,26 @@ for k in range(int(L / (60 / 70))):
 heart = lowpass(heart, 0.2)
 write(f"{out}/heart.wav", 0.8 * heart / np.abs(heart).max())
 
-# ---- BGM：68BPM、Am - F - C - E のゆっくりしたパッドと鼓動のようなベース ----
-L = 12.0; n = int(L * SR); bgm = np.zeros(n)
-beat = 60 / 68; bar = 4 * beat
-chords = [(45, [57, 60, 64]), (41, [53, 57, 60]), (48, [55, 60, 64]), (40, [56, 59, 64])]
+print("ok")
+
+# ---- 文字だけ版のBGM：56BPMのゆっくりした静かな曲（全編に小さく流す）----
+# Am9 - Fmaj7 - Cmaj7 - Em7。やわらかいパッドと、ときどき鳴る高い音
+L = 46.0; n = int(L * SR); soft = np.zeros(n)
+beat = 60 / 56; bar = 4 * beat
+chords = [(45, [57, 60, 64, 71]), (41, [53, 57, 60, 64]), (48, [55, 59, 64, 67]), (40, [55, 59, 62, 67])]
 for b in range(int(L / bar) + 1):
     root, notes = chords[b % 4]; t0 = b * bar
-    m = int(bar * SR); tt = np.arange(m) / SR
-    fade = np.minimum(1, np.minimum(tt / 0.6, (bar - tt) / 0.6))
-    pad = sum(np.sin(2 * np.pi * midi(x) * tt + 0.3 * np.sin(2 * np.pi * 0.2 * tt)) for x in notes)
-    add(bgm, 0.07 * pad * fade, t0)
-    for i in range(4):
-        m2 = int(beat * SR); t2 = np.arange(m2) / SR
-        add(bgm, 0.3 * np.sin(2 * np.pi * midi(root - 12) * t2) * np.exp(-t2 / 0.25), t0 + i * beat)
-    # 高い音のきらめき
-    for i in range(2):
-        m3 = int(1.2 * SR); t3 = np.arange(m3) / SR
-        add(bgm, 0.05 * np.sin(2 * np.pi * midi(notes[i % 3] + 24) * t3) * np.exp(-t3 / 0.4), t0 + i * 2 * beat + beat)
-bgm /= np.abs(bgm).max() / 0.8
-d = int(0.012 * SR)
-write(f"{out}/bgm.wav", np.stack([bgm, np.concatenate([np.zeros(d), bgm[:-d]])], 1))
-print("ok")
+    m = int((bar + 1.0) * SR); tt = np.arange(m) / SR
+    fade = np.minimum(1, np.minimum(tt / 1.2, np.maximum(0, (bar + 1.0 - tt)) / 1.2))
+    pad = sum(np.sin(2 * np.pi * midi(x) * tt) * (0.9 + 0.1 * np.sin(2 * np.pi * 0.15 * tt + x)) for x in notes)
+    add(soft, 0.05 * pad * fade, t0)
+    m2 = int(bar * SR); t2 = np.arange(m2) / SR
+    add(soft, 0.18 * np.sin(2 * np.pi * midi(root - 12) * t2) * np.minimum(1, t2 / 0.3) * np.exp(-t2 / 3.0), t0)
+    for i, x in enumerate([notes[3] + 12, notes[1] + 12, notes[2] + 12]):
+        m3 = int(2.0 * SR); t3 = np.arange(m3) / SR
+        tone = np.sin(2 * np.pi * midi(x) * t3) + 0.3 * np.sin(4 * np.pi * midi(x) * t3)
+        add(soft, 0.045 * tone * np.minimum(1, t3 / 0.01) * np.exp(-t3 / 0.7), t0 + (0.5 + i * 1.25) * beat)
+soft = lowpass(soft, 0.35)
+soft /= np.abs(soft).max() / 0.8
+write(f"{out}/bgm-soft.wav", soft)
+print("soft ok")

@@ -3,7 +3,7 @@ import { AbsoluteFill, Easing, interpolate, useCurrentFrame } from "remotion";
 import { loadFont } from "@remotion/google-fonts/NotoSerifJP";
 import { COLORS, fontFamily as sans, SAFE } from "../checkout/theme";
 import { Cam, project, V3 } from "../coin/camera";
-import { DUR, VOICE_CREDIT } from "./durations";
+import { DUR } from "./durations";
 import { BALLOON_POLE, PUDDLE, STALL, Street3D } from "./Street3D";
 import { airGone, CONSCIOUS, fmtClock, GONE } from "./world";
 
@@ -145,10 +145,10 @@ export const SkySound: React.FC = () => (
       <>
         <SmallTitle />
         <Clock t={t} note="スロー" />
-        {f < 62 ? (
+        {f < DUR[1] / 2 ? (
           <Bottom main="空が真っ黒になる" sub="青空は空気が日光を散らした色。昼でも星が見える" />
         ) : (
-          <Bottom from={62} main="そして、音が消える" sub="音を伝える空気がない" />
+          <Bottom from={DUR[1] / 2} main="そして、音が消える" sub="音を伝える空気がない" />
         )}
       </>
     )}
@@ -227,12 +227,11 @@ export const Back: React.FC = () => (
         <SmallTitle />
         <Clock t={t} />
         <Bottom main="60秒後、空気が戻る" sub="犬の実験では、90秒以内なら回復した" />
-        <div style={{ position: "absolute", top: 560, left: 0, right: 0, textAlign: "center", zIndex: 20, fontFamily: serif, fontWeight: 900, fontSize: 60, color: COLORS.yellow, textShadow: "0 4px 16px #000", opacity: interpolate(t, [61.2, 61.5], [0, 1], clamp) }}>
+        <div style={{ position: "absolute", top: 560, left: 0, right: 0, textAlign: "center", zIndex: 20, fontFamily: serif, fontWeight: 900, fontSize: 60, color: COLORS.yellow, textShadow: "0 4px 16px #000", opacity: interpolate(t, [62.5, 62.9], [0, 1], clamp) }}>
           一番こわいのは？
           <div style={{ fontFamily: sans, fontSize: 34, color: COLORS.text, fontWeight: 700 }}>{"①真っ黒な空　②音のない世界　③10秒"}</div>
           <div style={{ fontFamily: sans, fontSize: 30, color: COLORS.text, fontWeight: 700, marginTop: 6 }}>コメントで教えて</div>
         </div>
-        <div style={{ position: "absolute", top: 1215, left: 0, right: 0, textAlign: "center", fontFamily: sans, fontSize: 22, color: COLORS.sub, zIndex: 20 }}>{VOICE_CREDIT}</div>
       </>
     )}
   </Shot>
