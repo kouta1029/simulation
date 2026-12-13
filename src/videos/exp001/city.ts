@@ -406,7 +406,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
     }
     for (const tl of m.tiles) {
       const [t0, t1] = tileSpan(tl, tA, ve, vc);
-      if (stuck.has(tl.tile) && t0 < t + 4) return false;
+      if (stuck.has(tl.tile)) return false;
       for (const iv of table[node][tl.tile]) {
         if (iv.t1 < t || iv.q === myQ) continue;
         if (t0 < iv.t1 && iv.t0 < t1) return false;
