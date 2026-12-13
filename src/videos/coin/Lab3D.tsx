@@ -74,7 +74,7 @@ const Block: React.FC<{ cx: number; dent: number; mats: { foam: THREE.Material; 
   );
 };
 
-export type LabCoin = { x: number; y: number; tilt: number };
+export type LabCoin = { x: number; y: number; tilt: number; ten?: boolean };
 export type Chip = { x: number; y: number; z: number; s: number };
 
 export const Lab3D: React.FC<{
@@ -89,6 +89,7 @@ export const Lab3D: React.FC<{
       inner: new THREE.MeshStandardMaterial({ map: beads(9, 0.72), roughness: 1 }),
       coinSide: new THREE.MeshStandardMaterial({ color: "#E6EAF2", metalness: 0.5, roughness: 0.3, emissive: new THREE.Color("#8890A8"), emissiveIntensity: 0.6 }),
       chip: new THREE.MeshStandardMaterial({ color: "#F4F5FA", roughness: 1 }),
+      tenSide: new THREE.MeshStandardMaterial({ color: "#C47A45", metalness: 0.6, roughness: 0.35, emissive: new THREE.Color("#5A2E12"), emissiveIntensity: 0.6 }),
     }),
     [],
   );
@@ -113,8 +114,8 @@ export const Lab3D: React.FC<{
         <Block key={i} cx={b.cx} dent={b.dent} mats={mats} />
       ))}
       {coins.map((c, i) => (
-        <mesh key={i} position={[c.x, c.y, -HOLE / 2]} rotation={[c.tilt, 0, 0]} material={mats.coinSide}>
-          <cylinderGeometry args={[0.01, 0.01, 0.0015, 40]} />
+        <mesh key={i} position={[c.x, c.y, -HOLE / 2]} rotation={[c.tilt, 0, 0]} material={c.ten ? mats.tenSide : mats.coinSide}>
+          <cylinderGeometry args={c.ten ? [0.01175, 0.01175, 0.0015, 40] : [0.01, 0.01, 0.0015, 40]} />
         </mesh>
       ))}
       {chips.map((c, i) => (
