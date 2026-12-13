@@ -31,7 +31,8 @@
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc",
-    "render:checkout": "remotion render CheckoutShort out/checkout-short-3d.mp4 --gl=swangle"
+    "render:checkout": "remotion render CheckoutShort out/checkout-short-3d.mp4 --gl=swangle",
+    "render:coin": "remotion render CoinShort out/coin-short.mp4 --gl=swangle"
   },
   "allowScripts": {
     "esbuild": false

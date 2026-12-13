@@ -9,6 +9,7 @@ YouTube向けシミュレーション動画を [Remotion](https://www.remotion.d
 npm i
 npm run dev              # Remotion Studio でプレビュー（http://localhost:3000）
 npm run render:checkout  # out/checkout-short-3d.mp4 に書き出し
+npm run render:coin      # out/coin-short.mp4 に書き出し
 ```
 
 ### ナレーションの作り直し（VOICEVOX）
@@ -17,6 +18,7 @@ VOICEVOX エンジンを起動して（例：`docker run -p 50021:50021 voicevox
 
 ```bash
 node scripts/voicevox.mjs scripts/narration-checkout.json public/voice/checkout
+node scripts/voicevox.mjs scripts/narration-coin.json public/voice/coin
 ```
 
 ## 動画一覧
@@ -24,3 +26,4 @@ node scripts/voicevox.mjs scripts/narration-checkout.json public/voice/checkout
 | 動画 | 形式 | 場所 | 台本・メモ |
 |---|---|---|---|
 | レジ1台 vs 4台（待ち行列） | ショート 1080×1920・約37秒（3D・BGMつき） | `src/videos/checkout/` | [docs/checkout.md](docs/checkout.md) |
+| 300mのビルから1円玉（空気抵抗） | ショート 1080×1920・約36秒（3D・BGMつき） | `src/videos/coin/` | [docs/coin.md](docs/coin.md) |

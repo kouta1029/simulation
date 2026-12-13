@@ -102,3 +102,13 @@ f0 = midi(84)
 bell = (np.sin(2*np.pi*f0*t) + 0.5*np.sin(2*np.pi*f0*2.76*t)*np.exp(-t/0.08)) * np.exp(-t / 0.18)
 write(f"{out}/ding.wav", 0.6 * bell / np.abs(bell).max())
 print("ok")
+
+# 着地のドスッ（低い音＋短いノイズ）。上の音を変えないよう、乱数は別に用意する
+rng2 = np.random.default_rng(11)
+n = int(0.5 * SR); t = np.arange(n) / SR
+f = 45 + 120 * np.exp(-t / 0.025)
+body = np.sin(2*np.pi*np.cumsum(f)/SR) * np.exp(-t / 0.12)
+crack = rng2.standard_normal(n) * np.exp(-t / 0.015) * 0.4
+thud = body + crack
+write(f"{out}/thud.wav", 0.9 * thud / np.abs(thud).max())
+print("thud ok")
