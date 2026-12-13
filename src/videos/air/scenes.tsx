@@ -87,20 +87,18 @@ const Bottom: React.FC<{ main: React.ReactNode; sub?: React.ReactNode; from?: nu
   );
 };
 
-/** 1つのシーン：時刻 t0→t1（フレームに比例）、カメラ a→b */
+/** 1つのシーン：時刻は timeAt、カメラ a→b */
 const Shot: React.FC<{
-  t0: number;
-  t1: number;
   a: Cam;
   b: Cam;
   dur: number;
-  timeAt?: (k: number) => number; // 進み方を変えるとき（0〜1 → 時刻）
+  timeAt: (k: number) => number; // シーン内の進み具合 0〜1 → 時刻
   camAt?: (k: number) => number; // カメラの動き方を変えるとき（0〜1 → 0〜1）
   children?: (t: number, frame: number) => React.ReactNode;
-}> = ({ t0, t1, a, b, dur, timeAt, camAt, children }) => {
+}> = ({ a, b, dur, timeAt, camAt, children }) => {
   const f = useCurrentFrame();
   const k = interpolate(f, [0, dur], [0, 1], clamp);
-  const t = timeAt ? timeAt(k) : t0 + (t1 - t0) * k;
+  const t = timeAt(k);
   const cam = mixCam(a, b, ease(camAt ? camAt(k) : k));
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>
@@ -115,13 +113,29 @@ const Shot: React.FC<{
   );
 };
 
+const lin = (t0: number, t1: number) => (k: number) => t0 + (t1 - t0) * k;
+// 火と車：前半はスロー（消える0.3秒前〜0.5秒）、後半で4秒まで進める
+const fireTime = (k: number) => (k < 0.5 ? -0.3 + (0.8 * k) / 0.5 : 0.5 + (3.5 * (k - 0.5)) / 0.5);
+/** 各シーンの時刻（シーン内の進み具合 0〜1 → 空気が消えてからの秒）。効果音の位置もここから決める */
+export const SCENE_TIME = [
+  lin(-DUR[0] / 30, 0),
+  lin(0, 0.3),
+  lin(-0.25, 0.8),
+  fireTime,
+  lin(4, 12),
+  lin(12, 45),
+  lin(60, 60 + DUR[6] / 30),
+];
+/** シーン i のフレーム f での時刻 */
+export const timeAtFrame = (i: number, f: number) => SCENE_TIME[i](Math.min(1, Math.max(0, f / DUR[i])));
+
 const STREET_A: Cam = { pos: [0.6, 1.7, 9], target: [0, 5, -40], fov: 62 };
 const STREET_B: Cam = { pos: [0.6, 1.7, 5.5], target: [0, 5.5, -40], fov: 60 };
 const SKY_UP: Cam = { pos: [0.6, 1.7, 5.5], target: [-1.5, 14, -40], fov: 64 };
 
 // ① 冒頭：空気が消えるまでのカウントダウン
 export const Hook: React.FC = () => (
-  <Shot t0={-DUR[0] / 30} t1={0} a={STREET_A} b={STREET_B} dur={DUR[0]}>
+  <Shot a={STREET_A} b={STREET_B} dur={DUR[0]} timeAt={SCENE_TIME[0]}>
     {(t) => (
       <>
         <Clock t={t} />
@@ -140,7 +154,7 @@ export const Hook: React.FC = () => (
 
 // ② 空が真っ黒になり、音が消える
 export const SkySound: React.FC = () => (
-  <Shot t0={0} t1={0.3} a={STREET_B} b={SKY_UP} dur={DUR[1]}>
+  <Shot a={STREET_B} b={SKY_UP} dur={DUR[1]} timeAt={SCENE_TIME[1]}>
     {(t, f) => (
       <>
         <SmallTitle />
@@ -159,7 +173,7 @@ export const SkySound: React.FC = () => (
 const BALLOON_A: Cam = { pos: [-1.8, 2.2, -5.6], target: [BALLOON_POLE.x, 2.6, BALLOON_POLE.z], fov: 50 };
 const BALLOON_B: Cam = { pos: [-2.2, 2.3, -6.4], target: [BALLOON_POLE.x, 2.7, BALLOON_POLE.z], fov: 48 };
 export const Balloons: React.FC = () => (
-  <Shot t0={-0.25} t1={0.8} a={BALLOON_A} b={BALLOON_B} dur={DUR[2]}>
+  <Shot a={BALLOON_A} b={BALLOON_B} dur={DUR[2]} timeAt={SCENE_TIME[2]}>
     {(t) => (
       <>
         <SmallTitle />
@@ -174,9 +188,9 @@ export const Balloons: React.FC = () => (
 const FIRE_A: Cam = { pos: [-3.0, 2.2, -14.8], target: [STALL.x + 0.3, 1.2, STALL.z], fov: 48 };
 const FIRE_B: Cam = { pos: [-1.2, 2.6, -6.5], target: [-1.5, 0.8, -40], fov: 58 };
 // 前半はスロー（消える0.3秒前〜0.5秒）、後半で4秒まで進める
-const fireTime = (k: number) => (k < 0.5 ? -0.3 + (0.8 * k) / 0.5 : 0.5 + (3.5 * (k - 0.5)) / 0.5);
+
 export const FireCar: React.FC = () => (
-  <Shot t0={0} t1={4} a={FIRE_A} b={FIRE_B} dur={DUR[3]} timeAt={fireTime} camAt={(k) => Math.max(0, (k - 0.5) / 0.5)}>
+  <Shot a={FIRE_A} b={FIRE_B} dur={DUR[3]} timeAt={SCENE_TIME[3]} camAt={(k) => Math.max(0, (k - 0.5) / 0.5)}>
     {(t) => (
       <>
         <SmallTitle />
@@ -189,7 +203,7 @@ export const FireCar: React.FC = () => (
 
 // ⑤ あなたが意識を保てるのは約10秒
 export const You: React.FC = () => (
-  <Shot t0={4} t1={12} a={STREET_B} b={STREET_A} dur={DUR[4]}>
+  <Shot a={STREET_B} b={STREET_A} dur={DUR[4]} timeAt={SCENE_TIME[4]}>
     {(t) => (
       <>
         <SmallTitle />
@@ -208,7 +222,7 @@ export const You: React.FC = () => (
 const PUDDLE_A: Cam = { pos: [PUDDLE.x + 1.2, 1.5, PUDDLE.z + 2.2], target: [PUDDLE.x, 0.1, PUDDLE.z], fov: 46 };
 const PUDDLE_B: Cam = { pos: [PUDDLE.x + 0.8, 1.1, PUDDLE.z + 1.5], target: [PUDDLE.x, 0.1, PUDDLE.z], fov: 44 };
 export const Puddle: React.FC = () => (
-  <Shot t0={12} t1={45} a={PUDDLE_A} b={PUDDLE_B} dur={DUR[5]}>
+  <Shot a={PUDDLE_A} b={PUDDLE_B} dur={DUR[5]} timeAt={SCENE_TIME[5]}>
     {(t) => (
       <>
         <SmallTitle />
@@ -221,7 +235,7 @@ export const Puddle: React.FC = () => (
 
 // ⑦ 60秒後、空気が戻る
 export const Back: React.FC = () => (
-  <Shot t0={60} t1={60 + DUR[6] / 30} a={SKY_UP} b={STREET_A} dur={DUR[6]}>
+  <Shot a={SKY_UP} b={STREET_A} dur={DUR[6]} timeAt={SCENE_TIME[6]}>
     {(t) => (
       <>
         <SmallTitle />

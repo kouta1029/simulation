@@ -3,6 +3,7 @@
 - city.wav     街の環境音（車の走行音・遠くの雑踏・横断歩道の誘導音ふうの電子音）
 - heart.wav    心臓の音（空気がない間、体の中を伝わって聞こえる自分の音）
 - bgm-soft.wav ゆっくりした静かなBGM。全編に小さく流す
+- 効果音：tick（時計）・suck（音が吸い込まれて消える）・crackle（火）・rush（空気が戻る）・chime（字幕）
 """
 import sys, os, wave
 import numpy as np
@@ -90,3 +91,47 @@ soft = lowpass(soft, 0.35)
 soft /= np.abs(soft).max() / 0.8
 write(f"{out}/bgm-soft.wav", soft)
 print("soft ok")
+
+# ---- 効果音（上の音を変えないよう、乱数は別に用意する）----
+rng2 = np.random.default_rng(21)
+
+# 時計のカチッ（カウントダウン用）
+m = int(0.06 * SR); tt = np.arange(m) / SR
+tick = (np.sin(2 * np.pi * 3200 * tt) * 0.6 + rng2.standard_normal(m) * 0.4) * np.exp(-tt / 0.008)
+write(f"{out}/tick.wav", 0.8 * tick / np.abs(tick).max())
+
+# 音が吸い込まれて消える：高くなっていくノイズが大きくなり、最後にぷつっと切れる（1.0秒）
+m = int(1.0 * SR); tt = np.arange(m) / SR
+noise = rng2.standard_normal(m)
+sweep = np.empty(m); acc = 0.0
+for i in range(m):
+    a = 0.01 + 0.6 * (tt[i] / tt[-1]) ** 3
+    acc += a * (noise[i] - acc); sweep[i] = acc
+tone = np.sin(2 * np.pi * np.cumsum(120 + 900 * (tt / tt[-1]) ** 2) / SR) * 0.3
+suck = (sweep * 3 + tone) * (tt / tt[-1]) ** 2
+suck[-int(0.004 * SR):] *= np.linspace(1, 0, int(0.004 * SR))
+write(f"{out}/suck.wav", 0.9 * suck / np.abs(suck).max())
+
+# 屋台の火のパチパチ（2秒）
+m = int(2.0 * SR); crackle = lowpass(rng2.standard_normal(m), 0.05) * 0.6
+for k in range(40):
+    at = int(rng2.uniform(0, m - 2000)); w = int(rng2.uniform(80, 400))
+    crackle[at:at + w] += rng2.standard_normal(w) * np.exp(-np.arange(w) / (w / 4)) * rng2.uniform(1, 3)
+write(f"{out}/crackle.wav", 0.7 * crackle / np.abs(crackle).max())
+
+# 空気が一気に戻るゴォッ（1.6秒）：低い音から広がり、ゆっくり消える
+m = int(1.6 * SR); tt = np.arange(m) / SR
+noise = rng2.standard_normal(m)
+rush = np.empty(m); acc = 0.0
+for i in range(m):
+    a = 0.4 * np.exp(-tt[i] / 0.5) + 0.02
+    acc += a * (noise[i] - acc); rush[i] = acc
+boom = np.sin(2 * np.pi * np.cumsum(70 * np.exp(-tt / 0.6) + 30) / SR) * np.exp(-tt / 0.5)
+rush = (rush * 2 + boom) * np.minimum(1, tt / 0.03) * np.exp(-tt / 0.6)
+write(f"{out}/rush.wav", 0.9 * rush / np.abs(rush).max())
+
+# 字幕が出るときの小さなポン
+m = int(0.5 * SR); tt = np.arange(m) / SR
+chime = (np.sin(2 * np.pi * midi(88) * tt) + 0.4 * np.sin(2 * np.pi * midi(95) * tt) * np.exp(-tt / 0.05)) * np.exp(-tt / 0.15)
+write(f"{out}/chime.wav", 0.6 * chime / np.abs(chime).max())
+print("sfx ok")
