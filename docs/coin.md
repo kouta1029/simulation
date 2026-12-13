@@ -51,6 +51,13 @@
 `npx remotion render CoinShort out/coin-short.mp4 --gl=swangle`
 （このクラウド環境では `--browser-executable=/opt/pw-browsers/chromium` も指定）
 
+書き出したままだと約−16.9 LUFS なので、YouTubeの目安 −14 LUFS（トゥルーピーク−1dB）に合わせる：
+
+```bash
+ffmpeg -i out/coin-short.mp4 -c:v copy -af loudnorm=I=-14:TP=-1.0:LRA=11 -ar 48000 -c:a aac -b:a 192k out/coin-short-final.mp4
+```
+（測定値 −14.3 LUFS）
+
 ## 残っている課題
 - 冒頭の引きのカメラは途中でビルの壁に近づくので、0.5秒ほど窓だけの画面になる
 - 硬貨の揺れ（ひらひら）は見た目の演出で、計算には含めていない
