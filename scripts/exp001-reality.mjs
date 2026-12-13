@@ -4,13 +4,15 @@ import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
-const R = JSON.parse(readFileSync("src/videos/exp001/data/sweep.json", "utf8")).results;
+const SW = JSON.parse(readFileSync("src/videos/exp001/data/sweep.json", "utf8"));
+const R = SW.results;
+const PEAK = SW.gate;
 const at = (key, x) => R[key].find((r) => r.x === x);
 const LANES = 8 * 8 * 4; // 交差点の流入車線の数（片側1車線×4方向×64交差点）
 
 // シミュレーション（1200台＝通常時）の値
-const sig = at("density:signal", 1200);
-const aim = at("density:aim", 1200);
+const sig = at("density:signal", PEAK);
+const aim = at("density:aim", PEAK);
 const sig4 = at("density:signal", 400);
 const aim4 = at("density:aim", 400);
 const sim = {
@@ -56,6 +58,22 @@ const bars = (title, unit, items, max, note) => {
 };
 
 const f0 = (x) => x.toFixed(0);
+// 停止線の飽和交通流率（信号ありの街で、並んだ車が続けて発進する間隔から計測）
+const { runCity } = await import("../src/videos/exp001/city.ts");
+const satRun = (mix) => runCity({ n: 8, spacing: 150, vehicles: 1500, control: "signal", latency: 0, loss: 0, duration: 600, seed: 1, turnMix: mix }).summary.saturationFlow;
+const satStraight = satRun([1, 0, 0]);
+const satMixed = satRun([0.6, 0.2, 0.2]);
+const p0 = bars(
+  "⓪ 停止線から流れ出す量（飽和交通流率）：現実の基準 と シミュレーション",
+  "台/青1時間",
+  [
+    { label: "道路の設計の基本値", sub: "直進車線（国総研資料）。近年の観測では多くの地点で基本値を下回る", v: 2000, color: C.white, text: "2000 台/青1時間" },
+    { label: "シミュ：全車が直進", sub: "信号ありの街で計測（車間時間0.9秒・加速2.5m/s²）", v: satStraight, color: C.cyan, text: `${f0(satStraight)} 台/青1時間` },
+    { label: "シミュ：曲がる車が混ざる", sub: "直進60%・左折20%・右折20%（左折車がいる車線）", v: satMixed, color: C.cyan, text: `${f0(satMixed)} 台/青1時間` },
+  ],
+  2400,
+  "→ 交差点の処理能力を、現実の観測の範囲に合わせてから実験した。",
+);
 const p1 = bars(
   "① 平均速度：シミュレーションの街 と 東京の一般道（混雑時）",
   "km/h",
@@ -63,8 +81,8 @@ const p1 = bars(
     { label: "東京の一般道（混雑時）", sub: "中原街道・品川区旗の台（平成27年度 道路交通センサス）", v: real.speedHi, range: [real.speedLo, real.speedHi], color: C.white, text: `${real.speedLo}〜${real.speedHi} km/h` },
     { label: "シミュ：信号あり（400台）", sub: "空いている街", v: sim.speedSignal400, color: C.white, text: `${sim.speedSignal400.toFixed(1)} km/h` },
     { label: "シミュ：信号ゼロ（400台）", sub: "同条件・通信の遅れ0.1秒", v: sim.speedAim400, color: C.cyan, text: `${sim.speedAim400.toFixed(1)} km/h` },
-    { label: "シミュ：信号あり（1200台）", sub: "流れが最大になる台数", v: sim.speedSignal, color: C.white, text: `${sim.speedSignal.toFixed(1)} km/h` },
-    { label: "シミュ：信号ゼロ（1200台）", sub: "同上", v: sim.speedAim, color: C.cyan, text: `${sim.speedAim.toFixed(1)} km/h` },
+    { label: `シミュ：信号あり（${PEAK}台）`, sub: "流れが最大になる台数", v: sim.speedSignal, color: C.white, text: `${sim.speedSignal.toFixed(1)} km/h` },
+    { label: `シミュ：信号ゼロ（${PEAK}台）`, sub: "同上", v: sim.speedAim, color: C.cyan, text: `${sim.speedAim.toFixed(1)} km/h` },
   ],
   30,
   "→ 空いている街（400台）は東京の混雑時と同じくらい。流れが最大の台数では、現実よりずっと遅い。",
@@ -75,7 +93,7 @@ const p2 = bars(
   "台/時",
   [
     { label: "信号交差点の設計値", sub: `基本飽和交通流率 ${real.saturation}台/青1時間 × 青の割合${real.greenShare}（仮定）`, v: realLane, color: C.white, text: `約${f0(realLane)} 台/時` },
-    { label: "シミュ：信号あり", sub: "流入1車線あたりの平均（1200台）", v: sim.laneSignal, color: C.white, text: `${f0(sim.laneSignal)} 台/時` },
+    { label: "シミュ：信号あり", sub: `流入1車線あたりの平均（${PEAK}台）`, v: sim.laneSignal, color: C.white, text: `${f0(sim.laneSignal)} 台/時` },
     { label: "シミュ：信号ゼロ", sub: "同上", v: sim.laneAim, color: C.cyan, text: `${f0(sim.laneAim)} 台/時` },
   ],
   1000,
@@ -85,8 +103,8 @@ const p2 = bars(
 const font = `@font-face{font-family:'Noto Sans JP';src:url(data:font/ttf;base64,${readFileSync("public/fonts/NotoSansJP-VF.ttf").toString("base64")}) format('truetype');font-weight:100 900}`;
 const html = `<html><head><style>${font}</style></head><body style="margin:0;padding:30px;background:${C.bg};font-family:'Noto Sans JP',sans-serif;width:1100px">
 <div style="color:${C.text};font-size:30px;font-weight:700;margin-bottom:6px">EXP-001 シミュレーションの街 は 現実とどれくらい近いか</div>
-<div style="color:${C.dim};font-size:16px;margin-bottom:24px">シミュレーションの値は一括実験（8×8街区、乱数4回の平均、400台・1200台）の結果。新しいモデルは作らず、既存の結果を現実の値と並べた。</div>
-${p1}${p2}
+<div style="color:${C.dim};font-size:16px;margin-bottom:24px">シミュレーションの値は一括実験（8×8街区、乱数4回の平均）の結果。新しいモデルは作らず、既存の結果を現実の値と並べた。</div>
+${p0}${p1}${p2}
 <div style="color:${C.dim};font-size:13px;line-height:1.8">出典（公開前に原典で確認）：<br>
 ・混雑時旅行速度：国土交通省「平成27年度 全国道路・街路交通情勢調査（道路交通センサス）」中原街道（品川区旗の台）の観測値<br>
 ・基本飽和交通流率：国土技術政策総合研究所の資料（直進車線 2,000台/青1時間、右左折車線 1,800台/青1時間）<br>

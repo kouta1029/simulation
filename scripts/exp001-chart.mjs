@@ -4,7 +4,10 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
-const data = JSON.parse(readFileSync("src/videos/exp001/data/sweep.json", "utf8")).results;
+const sweep = JSON.parse(readFileSync("src/videos/exp001/data/sweep.json", "utf8"));
+const data = sweep.results;
+const GATE = sweep.gate;
+const yTop = Math.ceil(Math.max(...Object.values(data).flat().map((r) => r.flow + r.flowSd)) / 300) * 300;
 const C = { bg: "#0F172A", grid: "#1E293B", text: "#E2E8F0", dim: "#94A3B8", cyan: "#0EA5E9", red: "#F43F5E", amber: "#F59E0B", white: "#CBD5E1", violet: "#A78BFA" };
 
 const panel = ({ title, xLabel, yLabel, series, xMax, yMax, w = 600, h = 380, xTicks, note }) => {
@@ -39,9 +42,9 @@ const p1 = panel({
   title: "① 街の台数と流れ（交差点の通過 台/分）",
   xLabel: "街にいる車の台数",
   yLabel: "交差点の通過（台/分）",
-  xMax: 2800,
-  yMax: 1200,
-  xTicks: [400, 800, 1200, 1600, 2000, 2400, 2800],
+  xMax: 4000,
+  yMax: yTop,
+  xTicks: [400, 1200, 2000, 2800, 3600],
   series: [
     { name: "信号あり", color: C.white, rows: data["density:signal"] },
     { name: "信号ゼロ（遅れ0.1秒）", color: C.cyan, rows: data["density:aim"] },
@@ -50,11 +53,11 @@ const p1 = panel({
   ],
 });
 const p2 = panel({
-  title: "② 通信の遅れと流れ（1200台）",
+  title: `② 通信の遅れと流れ（${GATE}台）`,
   xLabel: "通信の往復遅延（秒）",
   yLabel: "交差点の通過（台/分）",
   xMax: 3,
-  yMax: 1200,
+  yMax: yTop,
   xTicks: [0, 0.5, 1, 1.5, 2, 2.5, 3],
   note: `信号ありの基準：${Math.round(data["latency:signal"][0].flow)} 台/分`,
   series: [
@@ -66,12 +69,12 @@ const p3 = panel({
   title: "③ 入りたい台数と流れ（出入りのある街）",
   xLabel: "街に入りたい車の台数",
   yLabel: "交差点の通過（台/分）",
-  xMax: 3000,
-  yMax: 1200,
-  xTicks: [1600, 2000, 2400, 2800],
+  xMax: GATE + 3200,
+  yMax: yTop,
+  xTicks: data["demand:gatenone"].map((r) => r.x),
   series: [
     { name: "流入制限なし", color: C.red, rows: data["demand:gatenone"] },
-    { name: "流入制限（街の中1200台まで）", color: C.cyan, rows: data["demand:gate1200"] },
+    { name: `流入制限（街の中${GATE}台まで）`, color: C.cyan, rows: data["demand:gateon"] },
   ],
 });
 
