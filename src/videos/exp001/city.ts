@@ -34,9 +34,15 @@ export type CityConfig = {
   starvationLimit?: number;
   signalCycle?: number; // 信号の周期 [s]
   record?: { from: number; to: number; hz: number }; // 映像用に車の状態を記録する区間
+  /**
+   * 出入りのある街：目的地に着いた車は街から出て（駐車）、dwell 秒以内にまた街へ入ってくる。
+   * maxActive を決めると、管制AIが「街の中の台数」がそれを超えないよう流入を止める（流入制限）。
+   */
+  demand?: { dwell: number; maxActive?: number };
 };
 
 export const DT = 0.1;
+export const REC = 13; // 記録する値の数（車1台あたり）
 export const H = 10; // 交差点の中心から停止線までの距離 [m]
 export const LANE = 3.5; // 車線幅 [m]
 export const CAR_LEN = 4.6;
@@ -184,6 +190,9 @@ export type Vehicle = {
   dist: number; // 走った距離（タイヤの回転用）
   tripStart: number;
   tripLeft: number; // あと何交差点で目的地か
+  tripLen: number; // 今の移動の交差点数
+  parked: boolean; // 街の外にいる
+  readyAt: number; // この時刻から街へ入りたい
 };
 
 export type Sample = {
@@ -194,11 +203,15 @@ export type Sample = {
   stalled: number; // 60秒以上だれも通過していない（かつ待ち車がいる）交差点の数
   tripTime: number; // 直近の到着車の平均移動時間（1交差点あたり）[s]
   cancels: number; // 直近60秒の予約取り消し（通信の失敗・遅れ）
+  active: number; // 街の中にいる台数
+  gateWaiting: number; // 街へ入るのを待っている台数
+  trips: number; // 直近60秒に目的地へ着いた台数
 };
 
 export type Frame = {
   t: number;
-  // 車ごと：x, z, heading, v, acc, steer, dist, braking(0/1), waiting(0/1)
+  // 車ごとに REC 個：x, z, heading, v, acc, steer, dist, braking(0/1), waiting(0/1),
+  // node（次の交差点）, din（進入方向）, turn（0直進 1左 2右）, 予約（0なし 1返答待ち 2許可済み 3交差点内）
   cars: Float32Array;
   stalledNodes: number[];
 };
@@ -213,6 +226,7 @@ export type CityRun = {
     stoppedFrac: number;
     stalled: number;
     tripTime: number;
+    trips: number; // 1分あたりの到着台数（後半の平均）
     gridlock: boolean;
     conflicts: number; // 安全確認：交差点内で他車と重なった回数（0 であるべき）
   };
@@ -302,12 +316,20 @@ export const runCity = (cfg: CityConfig): CityRun => {
       waitSince: -1,
       dist: 0,
       tripStart: 0,
-      tripLeft: 3 + Math.floor(r() * 10),
+      tripLeft: 0,
+      tripLen: 0,
+      parked: false,
+      readyAt: 0,
     };
     V.push(veh);
     queues[l].push(veh.id);
   }
   for (const q of queues) q.sort((a, b) => V[b].s - V[a].s);
+  for (const veh of V) {
+    veh.tripLen = 3 + Math.floor(r() * 10);
+    veh.tripLeft = veh.tripLen;
+  }
+  let gateWaiting = 0; // 流入待ちの台数（記録用）
 
   const greenFor = (node: number, din: number, t: number) => {
     // 南北（din=1,3）が前半、東西が後半。各相の最後3秒は黄（新たな進入なし）
@@ -413,6 +435,41 @@ export const runCity = (cfg: CityConfig): CityRun => {
     const t = step * DT;
     if (step % 50 === 0) purge(t);
 
+    // ---- 0) 街の外から入ってくる車（流入制限があれば台数を守る）
+    if (cfg.demand) {
+      let active = 0;
+      for (const veh of V) if (!veh.parked) active++;
+      const limit = cfg.demand.maxActive ?? Infinity;
+      gateWaiting = 0;
+      for (const veh of V) {
+        if (!veh.parked || t < veh.readyAt) continue;
+        if (active >= limit) {
+          gateWaiting++;
+          continue;
+        }
+        const l = Math.floor(r() * nodes * 4);
+        const q = queues[l];
+        const clear = incoming[l] === 0 && (!q.length || V[q[q.length - 1]].s > CAR_LEN + AV.s0 + 6);
+        if (!clear) {
+          gateWaiting++;
+          continue;
+        }
+        veh.parked = false;
+        veh.link = l;
+        veh.node = linkTo(l);
+        veh.s = 0;
+        veh.v = 5;
+        veh.inX = false;
+        veh.res = null;
+        veh.pendingUntil = -1;
+        veh.pendingResult = null;
+        veh.waitSince = -1;
+        veh.turn = pickTurn();
+        q.push(veh.id);
+        active++;
+      }
+    }
+
     // ---- 1) 予約の要求と返答
     for (const q of queues) {
       if (!q.length) continue;
@@ -459,8 +516,9 @@ export const runCity = (cfg: CityConfig): CityRun => {
 
     // ---- 2) 加速度
     const inXByNode = new Map<number, Vehicle[]>();
-    for (const veh of V) if (veh.inX) (inXByNode.get(veh.node) ?? inXByNode.set(veh.node, []).get(veh.node)!).push(veh);
+    for (const veh of V) if (veh.inX && !veh.parked) (inXByNode.get(veh.node) ?? inXByNode.set(veh.node, []).get(veh.node)!).push(veh);
     for (const veh of V) {
+      if (veh.parked) continue;
       let a: number;
       if (!veh.inX) {
         const q = queues[veh.link];
@@ -518,6 +576,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
 
     // ---- 3) 位置の更新と、道路・交差点の出入り
     for (const veh of V) {
+      if (veh.parked) continue;
       const a = accs[veh.id];
       const v1 = Math.max(0, veh.v + a * DT);
       const ds = Math.max(0, (veh.v + v1) / 2 * DT);
@@ -571,14 +630,22 @@ export const runCity = (cfg: CityConfig): CityRun => {
           veh.node = linkTo(ex);
           veh.res = null;
           veh.turn = pickTurn();
-          queues[ex].push(veh.id);
           veh.tripLeft--;
           if (veh.tripLeft <= 0) {
-            const n = 3 + Math.floor(r() * 10);
-            tripLog.push({ t, per: (t - veh.tripStart) / Math.max(1, n) });
+            tripLog.push({ t, per: (t - veh.tripStart) / Math.max(1, veh.tripLen) });
+            veh.tripLen = 3 + Math.floor(r() * 10);
+            veh.tripLeft = veh.tripLen;
             veh.tripStart = t;
-            veh.tripLeft = n;
+            if (cfg.demand) {
+              // 目的地に着いた：街から出る
+              veh.parked = true;
+              veh.readyAt = t + r() * cfg.demand.dwell;
+              veh.tripStart = veh.readyAt; // 移動時間は「入りたくなった時刻」から（流入待ちも含む）
+              veh.v = 0;
+              continue;
+            }
           }
+          queues[ex].push(veh.id);
         }
       }
     }
@@ -586,7 +653,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
     // ---- 安全確認：同じ交差点内の2台が近すぎないか（1秒ごと）
     if (step % 10 === 0) {
       const byNode = new Map<number, Vehicle[]>();
-      for (const veh of V) if (veh.inX) (byNode.get(veh.node) ?? byNode.set(veh.node, []).get(veh.node)!).push(veh);
+      for (const veh of V) if (veh.inX && !veh.parked) (byNode.get(veh.node) ?? byNode.set(veh.node, []).get(veh.node)!).push(veh);
       for (const [, list] of byNode) {
         for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
           const A = list[i];
@@ -606,7 +673,10 @@ export const runCity = (cfg: CityConfig): CityRun => {
       tripLog = tripLog.filter((x) => x.t > t0);
       let vs = 0;
       let stopped = 0;
+      let active = 0;
       for (const veh of V) {
+        if (veh.parked) continue;
+        active++;
         vs += veh.v;
         if (veh.v < 0.5) stopped++;
       }
@@ -622,16 +692,23 @@ export const runCity = (cfg: CityConfig): CityRun => {
       samples.push({
         t,
         flow: crossLog.length,
-        meanSpeed: vs / V.length,
-        stoppedFrac: stopped / V.length,
+        meanSpeed: vs / Math.max(1, active),
+        stoppedFrac: stopped / Math.max(1, active),
+        active,
+        gateWaiting,
+        trips: tripLog.length,
         stalled,
         tripTime: tripLog.length ? tripLog.reduce((s, x) => s + x.per, 0) / tripLog.length : NaN,
         cancels: cancelLog.length,
       });
     }
     if (cfg.record && t >= cfg.record.from && t <= cfg.record.to && step % recEvery === 0) {
-      const cars = new Float32Array(V.length * 9);
+      const cars = new Float32Array(V.length * REC);
       for (const veh of V) {
+        if (veh.parked) {
+          cars.fill(NaN, veh.id * REC, veh.id * REC + REC);
+          continue;
+        }
         let x: number, z: number, heading: number, steer = 0;
         if (veh.inX) {
           const m = moveOf(linkDir(veh.link), veh.turn);
@@ -652,7 +729,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
           z = from.z + DIRS[d][1] * (H + veh.s) + lo[1] * LANE / 2;
           heading = Math.atan2(DIRS[d][1], DIRS[d][0]);
         }
-        const o = veh.id * 9;
+        const o = veh.id * REC;
         cars[o] = x;
         cars[o + 1] = z;
         cars[o + 2] = heading;
@@ -662,6 +739,10 @@ export const runCity = (cfg: CityConfig): CityRun => {
         cars[o + 6] = veh.dist;
         cars[o + 7] = veh.acc < -0.8 || (veh.v < 0.3 && !veh.inX) ? 1 : 0;
         cars[o + 8] = !veh.inX && veh.waitSince >= 0 ? 1 : 0;
+        cars[o + 9] = veh.node;
+        cars[o + 10] = linkDir(veh.link);
+        cars[o + 11] = veh.turn === "S" ? 0 : veh.turn === "L" ? 1 : 2;
+        cars[o + 12] = veh.inX ? 3 : veh.res && veh.res.known ? 2 : veh.pendingUntil >= 0 ? 1 : 0;
       }
       const stalledNodes: number[] = [];
       for (let n = 0; n < nodes; n++) if (t - lastCross[n] > 60) stalledNodes.push(n);
@@ -682,6 +763,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
       stoppedFrac: avg((s) => s.stoppedFrac),
       stalled: last.stalled,
       tripTime: avg((s) => s.tripTime),
+      trips: avg((s) => s.trips),
       gridlock: last.flow < 1,
       conflicts,
     },

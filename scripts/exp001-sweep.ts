@@ -1,34 +1,60 @@
-// EXP-001 試作の一括実験：通信の遅れ・交通量・対策ルールを振って指標を表にする
-// 実行：node scripts/exp001-sweep.ts
+// EXP-001 一括実験（本番サイズ 8×8）：交通量・通信・対策ルールを振り、結果を JSON に保存する
+// 実行：node scripts/exp001-sweep.ts   （数十分かかる）
+// 出力：src/videos/exp001/data/sweep.json
+
+import { mkdirSync, writeFileSync } from "node:fs";
 import { runCity, type CityConfig } from "../src/videos/exp001/city.ts";
-const fmt = (x: number) => x.toFixed(0).padStart(4);
-console.log("vehicles=600, aim, latency sweep (seeds 1-3 avg)");
-for (const loss of [0, 0.05, 0.15]) for (const latency of [0.1, 0.5, 1.0, 1.5, 2.0, 3.0]) {
-  let f = 0, v = 0, st = 0, g = 0;
-  for (const seed of [1, 2, 3]) {
-    const r = runCity({ n: 6, spacing: 150, vehicles: 600, control: "aim", latency, loss, duration: 1200, seed });
-    f += r.summary.flow; v += r.summary.meanSpeed; st += r.summary.stalled; g += r.summary.gridlock ? 1 : 0;
-  }
-  console.log(`loss ${loss} lat ${latency.toFixed(1)}`, "flow", fmt(f / 3), "v", (v / 3 * 3.6).toFixed(1), "stalled", (st / 3).toFixed(1), "gridlock", g);
-}
-let f = 0, v = 0;
-for (const seed of [1, 2, 3]) { const r = runCity({ n: 6, spacing: 150, vehicles: 600, control: "signal", latency: 0, loss: 0, duration: 1200, seed }); f += r.summary.flow; v += r.summary.meanSpeed; }
-console.log("signal baseline flow", fmt(f / 3), "v", (v / 3 * 3.6).toFixed(1));
-const configs: [string, Partial<CityConfig>][] = [
+
+const SEEDS = [1, 2, 3, 4];
+const base: CityConfig = { n: 8, spacing: 150, vehicles: 1000, control: "aim", latency: 0.1, loss: 0, duration: 1500, seed: 1 };
+
+type Row = { label: string; x: number; flow: number; flowSd: number; speed: number; trips: number; tripTime: number; gridlock: number; conflicts: number };
+
+const runMany = (label: string, x: number, o: Partial<CityConfig>): Row => {
+  const rs = SEEDS.map((seed) => runCity({ ...base, ...o, seed }).summary);
+  const m = (f: (s: (typeof rs)[number]) => number) => rs.reduce((a, s) => a + f(s), 0) / rs.length;
+  const flow = m((s) => s.flow);
+  const sd = Math.sqrt(m((s) => (s.flow - flow) ** 2));
+  const row = {
+    label,
+    x,
+    flow,
+    flowSd: sd,
+    speed: m((s) => s.meanSpeed) * 3.6,
+    trips: m((s) => s.trips),
+    tripTime: m((s) => (Number.isFinite(s.tripTime) ? s.tripTime : 0)),
+    gridlock: rs.filter((s) => s.flow < 30).length,
+    conflicts: rs.reduce((a, s) => a + s.conflicts, 0),
+  };
+  console.log(label.padEnd(22), String(x).padStart(6), "flow", flow.toFixed(0).padStart(5), "±", sd.toFixed(0).padStart(4), "v", row.speed.toFixed(1).padStart(5), "trips", row.trips.toFixed(0).padStart(4), "G", `${row.gridlock}/${SEEDS.length}`, "conf", row.conflicts);
+  return row;
+};
+
+const out: Record<string, Row[]> = {};
+
+// 1) 交通量（街にいる台数）を振る：信号あり／信号ゼロ／信号ゼロ＋優先権の調停／信号ゼロ＋遅れ1秒
+const densities = [400, 800, 1200, 1500, 1800, 2000, 2200, 2400, 2700];
+const sets: [string, Partial<CityConfig>][] = [
   ["signal", { control: "signal" }],
-  ["aim lat0.1", { control: "aim", latency: 0.1 }],
-  ["aim lat0.1 reserve2", { control: "aim", latency: 0.1, exitReserve: 2 }],
-  ["aim lat0.1 starve20", { control: "aim", latency: 0.1, starvationLimit: 20 }],
+  ["aim", {}],
+  ["aim+starvation", { starvationLimit: 20 }],
+  ["aim latency1.0", { latency: 1.0 }],
 ];
-for (const veh of [400, 800, 1000, 1200, 1300, 1400, 1600]) {
-  const row: string[] = [String(veh).padStart(5)];
-  for (const [name, o] of configs) {
-    let f = 0, g = 0, st = 0;
-    for (const seed of [1, 2, 3]) {
-      const r = runCity({ n: 6, spacing: 150, vehicles: veh, control: "aim", latency: 0.1, loss: 0, duration: 1500, seed, ...o });
-      f += r.summary.flow; st += r.summary.stalled; g += r.summary.flow < 30 ? 1 : 0;
-    }
-    row.push(`${name}: ${(f / 3).toFixed(0).padStart(4)} st${(st / 3).toFixed(0).padStart(2)} G${g}`);
-  }
-  console.log(row.join(" | "));
+for (const [name, o] of sets) out[`density:${name}`] = densities.map((v) => runMany(name, v, { ...o, vehicles: v }));
+
+// 2) 通信の遅れ・失敗を振る（台数は通常時の 1200 台）
+for (const loss of [0, 0.1]) {
+  out[`latency:loss${loss}`] = [0.1, 0.3, 0.5, 1.0, 1.5, 2.0, 3.0].map((lat) => runMany(`aim loss${loss}`, lat, { vehicles: 1200, latency: lat, loss }));
 }
+out["latency:signal"] = [runMany("signal", 0, { vehicles: 1200, control: "signal" })];
+
+// 3) 出入りのある街で、入りたい台数を振る：流入制限なし／あり（街の中を 1500 台まで）
+for (const gate of [undefined, 1500]) {
+  out[`demand:gate${gate ?? "none"}`] = [1600, 2000, 2400, 2800].map((v) =>
+    runMany(`demand gate${gate ?? "-"}`, v, { vehicles: v, demand: { dwell: 60, maxActive: gate } }),
+  );
+}
+
+mkdirSync("src/videos/exp001/data", { recursive: true });
+writeFileSync("src/videos/exp001/data/sweep.json", JSON.stringify({ base, seeds: SEEDS, results: out }, null, 1));
+console.log("wrote src/videos/exp001/data/sweep.json");

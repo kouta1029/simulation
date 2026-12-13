@@ -155,7 +155,7 @@ const GridFloor: React.FC<{ center?: [number, number]; fade?: number }> = ({
 const ThreePointLights: React.FC<{ center: [number, number]; span: number }> = ({ center, span }) => {
   const [cx, cz] = center;
   const key = useMemo(() => {
-    const l = new THREE.DirectionalLight(lin("#FFFFFF"), 2.4);
+    const l = new THREE.DirectionalLight(lin("#FFFFFF"), 2.9);
     l.castShadow = true;
     l.shadow.mapSize.set(4096, 4096);
     l.shadow.bias = -0.0004;
@@ -183,7 +183,7 @@ const ThreePointLights: React.FC<{ center: [number, number]; span: number }> = (
       <directionalLight position={[cx + span, span * 0.5, cz + span * 0.2]} intensity={0.55} color={lin("#BFD7FF")} />
       {/* リム：奥から当てて、模型の輪郭を暗い背景から浮かせる */}
       <directionalLight position={[cx + span * 0.2, span * 0.6, cz - span * 1.2]} intensity={1.1} color={lin("#DCEBFF")} />
-      <hemisphereLight args={[lin("#94A3B8"), lin(BRAND.space), 0.35]} />
+      <hemisphereLight args={[lin("#94A3B8"), lin(BRAND.space), 0.7]} />
     </>
   );
 };
