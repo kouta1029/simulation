@@ -1,14 +1,14 @@
 // EXP-001：自動運転100%の信号ゼロ都市 —— 交通シミュレーション本体
 //
 // 街：N×N の交差点が格子状に並ぶ（端どうしがつながったトーラス。境界の影響を除くため）
-//     左側通行、片側1車線。交差点の間隔 L[m]。
+//     左側通行。各方向1車線＋交差点の手前に右折専用レーン（中央部分を使う、日本の幹線道路に多い形）。
 // 車：全車が自動運転。追従は IDM（反応の遅れなし）。
 // 交差点の制御：
 //   - "signal"：固定周期の信号（基準）。青の方向の車だけが進入でき、対向とぶつかる右折は譲る。
 //   - "aim"   ：信号なしの予約方式（Dresner & Stone 2008 の自律型交差点管理を簡略化）。
-//               先頭の車が「この時刻に、この速さで通過したい」と交差点に通信で要求し、
-//               交差点内のマス目（タイル）が他車と重ならなければ許可される。
-//               許可が届くまでは停止線で止まれるように走る。
+//               各車線の先頭の車が「この時刻に、この速さで通過したい」と交差点に通信で要求し、
+//               交差点内のマス目（タイル）が他の車線の車と重ならなければ許可される。
+//               同じ車線から続けて入る車どうしは、車間を保つ追従で安全を確保する（隊列走行）。
 // 通信：要求→返答に往復の遅延 latency[s] がかかり、確率 loss で返答が失われる
 //       （失われた予約は交差点側では有効のまま残り、その時間帯を無駄に塞ぐ）。
 // 進入の条件：出口側の道路に空きがあること（交差点内で止まらない）。
@@ -40,12 +40,15 @@ export type CityConfig = {
    */
   demand?: { dwell: number; maxActive?: number };
   debug?: boolean;
+  /** 曲がり方の割合 [直進, 左折, 右折]（既定 0.6, 0.2, 0.2） */
+  turnMix?: [number, number, number];
 };
 
 export const DT = 0.1;
 export const REC = 13; // 記録する値の数（車1台あたり）
 export const H = 10; // 交差点の中心から停止線までの距離 [m]
 export const LANE = 3.5; // 車線幅 [m]
+export const POCKET = 40; // 右折専用レーンの長さ [m]
 export const CAR_LEN = 4.6;
 export const CAR_W = 1.8;
 export const WHEELBASE = 2.7;
@@ -53,9 +56,9 @@ export const WHEELBASE = 2.7;
 // 自動運転車の運転（反応の遅れなし）
 export const AV = {
   v0: 50 / 3.6, // 制限速度 50km/h
-  T: 1.0, // 車間時間 [s]
+  T: 0.9, // 車間時間 [s]（停止線の飽和交通流率が現実の観測値に近くなるよう調整）
   s0: 2.0, // 停止時の車間 [m]
-  a: 2.0, // 加速 [m/s^2]
+  a: 2.5, // 加速 [m/s^2]
   b: 2.5, // 快適な減速 [m/s^2]
   bMax: 6.0, // 最大減速
   aLat: 2.5, // 曲がるときの横加速度の上限 [m/s^2]
@@ -69,11 +72,15 @@ export const DIRS: [number, number][] = [
   [-1, 0],
   [0, -1],
 ];
-// 進行方向の左（左側通行なので車線は左寄り）
-const leftOf = (d: number): [number, number] => [DIRS[d][1], -DIRS[d][0]];
+// 進行方向の左（左側通行なので走行車線は道路の中心から左へ LANE）
+export const leftOf = (d: number): [number, number] => [DIRS[d][1], -DIRS[d][0]];
 export const turnTo = (din: number, turn: Turn) =>
   turn === "S" ? din : turn === "L" ? (din + 3) % 4 : (din + 1) % 4;
 export type Turn = "S" | "L" | "R";
+/** 曲がり方ごとの車線（0＝走行車線、1＝右折専用レーン） */
+export const laneOfTurn = (turn: Turn) => (turn === "R" ? 1 : 0);
+/** 車線の中心の、道路中心からの左方向のずれ [m] */
+export const laneOffset = (lane: number) => (lane === 1 ? 0 : LANE);
 
 type Pt = { x: number; z: number };
 
@@ -82,6 +89,7 @@ export type Movement = {
   din: number;
   dout: number;
   turn: Turn;
+  lane: number;
   pts: Pt[]; // 0.25m おきの点
   len: number;
   vMax: number; // 曲がれる最大速度
@@ -99,15 +107,20 @@ const bezier = (a: Pt, c: Pt, b: Pt, t: number): Pt => ({
 
 const buildMovement = (din: number, turn: Turn): Movement => {
   const dout = turnTo(din, turn);
+  const lane = laneOfTurn(turn);
   const [dx, dz] = DIRS[din];
   const [ox, oz] = DIRS[dout];
   const li = leftOf(din);
   const lo = leftOf(dout);
-  const off = LANE / 2;
-  const a = { x: -dx * H + li[0] * off, z: -dz * H + li[1] * off };
-  const b = { x: ox * H + lo[0] * off, z: oz * H + lo[1] * off };
-  const c = turn === "S" ? { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 } : { x: li[0] * off + lo[0] * off, z: li[1] * off + lo[1] * off };
-  // 細かくサンプルして等間隔に並べ直す
+  const offIn = laneOffset(lane);
+  const offOut = laneOffset(0);
+  const a = { x: -dx * H + li[0] * offIn, z: -dz * H + li[1] * offIn };
+  const b = { x: ox * H + lo[0] * offOut, z: oz * H + lo[1] * offOut };
+  // 曲がる場合の制御点：入る車線の延長線と、出る車線の延長線の交点
+  const c =
+    turn === "S"
+      ? { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }
+      : { x: li[0] * offIn + lo[0] * offOut, z: li[1] * offIn + lo[1] * offOut };
   const raw: Pt[] = [];
   for (let i = 0; i <= 400; i++) raw.push(bezier(a, c, b, i / 400));
   const cum = [0];
@@ -120,9 +133,16 @@ const buildMovement = (din: number, turn: Turn): Movement => {
     const w = (s - cum[k]) / Math.max(1e-9, cum[k + 1] - cum[k]);
     pts.push({ x: raw[k].x + (raw[k + 1].x - raw[k].x) * w, z: raw[k].z + (raw[k + 1].z - raw[k].z) * w });
   }
-  // 曲率から曲がれる速度（ベジェの最小半径の近似）
-  const radius = turn === "S" ? Infinity : turn === "L" ? H - off : H + off;
-  const vMax = Math.min(AV.v0, Math.sqrt(AV.aLat * radius));
+  // 通り道の曲率（1m 間隔の向きの変化）の最大値から、曲がれる速度を決める
+  let kMax = 0;
+  for (let i = 4; i + 4 < pts.length; i++) {
+    const h1 = Math.atan2(pts[i].z - pts[i - 4].z, pts[i].x - pts[i - 4].x);
+    const h2 = Math.atan2(pts[i + 4].z - pts[i].z, pts[i + 4].x - pts[i].x);
+    let dh = h2 - h1;
+    dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    kMax = Math.max(kMax, Math.abs(dh) / 1.0);
+  }
+  const vMax = kMax < 1e-4 ? AV.v0 : Math.min(AV.v0, Math.sqrt(AV.aLat / kMax));
   // タイル占有：車の中心線上の点から半径 1.3m の円が触れるタイル
   const tiles = new Map<number, { sFrom: number; sTo: number }>();
   pts.forEach((p, i) => {
@@ -146,6 +166,7 @@ const buildMovement = (din: number, turn: Turn): Movement => {
     din,
     dout,
     turn,
+    lane,
     pts,
     len,
     vMax,
@@ -177,7 +198,8 @@ type Res = {
 
 export type Vehicle = {
   id: number;
-  link: number; // いる道路（交差点内のときは出口の道路）
+  link: number; // いる道路（交差点内のときは入ってきた道路）
+  lane: number; // 0＝走行車線、1＝右折専用レーン
   s: number; // 道路上の先端の位置 [m]（交差点内のときは通り道上の位置）
   v: number;
   acc: number;
@@ -194,6 +216,7 @@ export type Vehicle = {
   tripLen: number; // 今の移動の交差点数
   parked: boolean; // 街の外にいる
   readyAt: number; // この時刻から街へ入りたい
+  queuedAtEntry: boolean; // 停止線に並んでいる状態から発進した（飽和交通流率の計測用）
 };
 
 export type Sample = {
@@ -230,6 +253,8 @@ export type CityRun = {
     trips: number; // 1分あたりの到着台数（後半の平均）
     gridlock: boolean;
     conflicts: number; // 安全確認：交差点内で他車と重なった回数（0 であるべき）
+    /** 停止線に並んだ車が続けて発進するときの間隔から求めた、1車線の飽和交通流率 [台/時] */
+    saturationFlow: number;
   };
 };
 
@@ -262,7 +287,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
   const N = cfg.n;
   const nodes = N * N;
   const linkLen = cfg.spacing - 2 * H;
-  const cap = Math.floor((linkLen - AV.s0) / (CAR_LEN + AV.s0));
+  const pocketStart = linkLen - POCKET;
   const exitReserve = cfg.exitReserve ?? 0;
   const cycle = cfg.signalCycle ?? 60;
   const nodeXY = (n: number) => ({ x: (n % N) * cfg.spacing, z: Math.floor(n / N) * cfg.spacing });
@@ -274,37 +299,43 @@ export const runCity = (cfg: CityConfig): CityRun => {
   const linkOf = (fromNode: number, d: number) => fromNode * 4 + d;
   const linkDir = (l: number) => l % 4;
   const linkTo = (l: number) => nextNode(Math.floor(l / 4), l % 4);
+  const qk = (link: number, lane: number) => link * 2 + lane;
 
   const pickTurn = (): Turn => {
     const u = r();
-    return u < 0.6 ? "S" : u < 0.8 ? "L" : "R";
+    const [pS, pL] = cfg.turnMix ?? [0.6, 0.2, 0.2];
+    return u < pS ? "S" : u < pS + pL ? "L" : "R";
   };
 
-  // 道路ごとの車の並び（先頭から）
-  const queues: number[][] = Array.from({ length: nodes * 4 }, () => []);
+  // 車線ごとの車の並び（先頭から）
+  const queues: number[][] = Array.from({ length: nodes * 4 * 2 }, () => []);
   const incoming = new Int32Array(nodes * 4); // 交差点内にいて、この道路へ出ていく車の数
-  const lastOut: number[] = new Array(nodes * 4).fill(-1); // この道路から最後に交差点へ入った車
+  const lastOut: number[] = new Array(nodes * 4 * 2).fill(-1); // この車線から最後に交差点へ入った車
+  const lastEnter = new Float64Array(nodes * 4 * 2).fill(-1e9);
+  const satHeadways: number[] = [];
 
-  // 予約表：交差点ごと・タイルごとの占有区間
-  const table: { t0: number; t1: number; id: number }[][][] = Array.from({ length: nodes }, () =>
+  // 予約表：交差点ごと・タイルごとの占有区間（どの車線の車の予約か）
+  const table: { t0: number; t1: number; id: number; q: number }[][][] = Array.from({ length: nodes }, () =>
     Array.from({ length: GRID * GRID }, () => []),
   );
   const lastCross = new Float64Array(nodes);
+  const inXNow = new Map<number, Vehicle[]>(); // 交差点ごとの、交差点内にいる車
 
   const V: Vehicle[] = [];
-  // 初期配置：道路に均等にばらまく
+  // 初期配置：走行車線に均等にばらまく
   const perLink = cfg.vehicles / (nodes * 4);
-  if (perLink > cap) throw new Error(`台数が多すぎます（道路1本に ${cap} 台まで）`);
-  const order = Array.from({ length: nodes * 4 }, (_, i) => i);
+  const mainCap = Math.floor((linkLen - AV.s0) / (CAR_LEN + AV.s0));
+  if (perLink > mainCap) throw new Error(`台数が多すぎます（道路1本に ${mainCap} 台まで）`);
   let id = 0;
   for (let k = 0; k < cfg.vehicles; k++) {
-    const l = order[k % order.length];
-    const slot = Math.floor(k / order.length);
+    const l = k % (nodes * 4);
+    const slot = Math.floor(k / (nodes * 4));
     const spacing = linkLen / (Math.ceil(perLink) + 1);
     const s = linkLen - spacing * (slot + 1) + (r() - 0.5) * 2;
     const veh: Vehicle = {
       id: id++,
       link: l,
+      lane: 0,
       s: Math.max(0, s),
       v: AV.v0 * 0.6,
       acc: 0,
@@ -321,9 +352,10 @@ export const runCity = (cfg: CityConfig): CityRun => {
       tripLen: 0,
       parked: false,
       readyAt: 0,
+      queuedAtEntry: false,
     };
     V.push(veh);
-    queues[l].push(veh.id);
+    queues[qk(l, 0)].push(veh.id);
   }
   for (const q of queues) q.sort((a, b) => V[b].s - V[a].s);
   for (const veh of V) {
@@ -332,47 +364,60 @@ export const runCity = (cfg: CityConfig): CityRun => {
   }
   let gateWaiting = 0; // 流入待ちの台数（記録用）
   let gateOrder: Vehicle[] | null = null;
+  const removeFromQueue = (veh: Vehicle) => {
+    const q = queues[qk(veh.link, veh.lane)];
+    const i = q.indexOf(veh.id);
+    if (i >= 0) q.splice(i, 1);
+  };
   // 流入制限がある場合、上限を超える分は最初から街の外で待たせる
   if (cfg.demand?.maxActive !== undefined) {
     for (const veh of V.slice(cfg.demand.maxActive)) {
-      const q = queues[veh.link];
-      q.splice(q.indexOf(veh.id), 1);
+      removeFromQueue(veh);
       veh.parked = true;
       veh.readyAt = r() * cfg.demand.dwell;
       veh.tripStart = veh.readyAt;
     }
   }
 
-  const greenFor = (node: number, din: number, t: number) => {
+  const greenFor = (din: number, t: number) => {
     // 南北（din=1,3）が前半、東西が後半。各相の最後3秒は黄（新たな進入なし）
-    const ph = (t + (node % 2) * 0) % cycle;
+    const ph = t % cycle;
     const half = cycle / 2;
     const ns = din === 1 || din === 3;
     const inNS = ph < half - 3;
     const inEW = ph >= half && ph < cycle - 3;
     const end = ns ? half - 3 : cycle - 3;
-    return { green: ns ? inNS : inEW, endIn: ns ? end - ph : end - ph };
+    return { green: ns ? inNS : inEW, endIn: end - ph };
   };
 
   // タイルを使う時間帯：停止線を速さ ve で越え、加速しながら抜ける（遅れに備えて後ろを長めにとる）
-  const tileSpan = (tl: { sFrom: number; sTo: number }, tA: number, ve: number, vc: number) => {
-    const buf = 0.6;
-    return [tA + arrivalTime(tl.sFrom, ve, vc) - buf, tA + arrivalTime(tl.sTo, ve, vc) * 1.2 + buf];
-  };
-  const tilesFree = (node: number, m: Movement, tA: number, ve: number, vc: number, t: number) => {
+  const BUF = 0.4;
+  const tileSpan = (tl: { sFrom: number; sTo: number }, tA: number, ve: number, vc: number) => [
+    tA + arrivalTime(tl.sFrom, ve, vc) - BUF,
+    tA + arrivalTime(tl.sTo, ve, vc) * 1.15 + BUF,
+  ];
+  // 同じ車線の先行車の予約とは重なってもよい（追従で車間を保つ）
+  const tilesFree = (node: number, m: Movement, tA: number, ve: number, vc: number, t: number, myQ: number) => {
+    // 交差点内で止まりかけている車がいる場合、その車がまだ使うタイルは当面ふさがっているとみなす
+    const stuck = new Set<number>();
+    for (const o of inXNow.get(node) ?? []) {
+      if (o.v > 2 || qk(o.link, o.lane) === myQ) continue;
+      for (const tl of moveOf(linkDir(o.link), o.turn).tiles) if (tl.sTo > o.s) stuck.add(tl.tile);
+    }
     for (const tl of m.tiles) {
       const [t0, t1] = tileSpan(tl, tA, ve, vc);
+      if (stuck.has(tl.tile) && t0 < t + 4) return false;
       for (const iv of table[node][tl.tile]) {
-        if (iv.t1 < t) continue;
+        if (iv.t1 < t || iv.q === myQ) continue;
         if (t0 < iv.t1 && iv.t0 < t1) return false;
       }
     }
     return true;
   };
-  const reserve = (node: number, m: Movement, tA: number, ve: number, vc: number, vid: number) => {
+  const reserve = (node: number, m: Movement, tA: number, ve: number, vc: number, vid: number, q: number) => {
     for (const tl of m.tiles) {
       const [t0, t1] = tileSpan(tl, tA, ve, vc);
-      table[node][tl.tile].push({ t0, t1, id: vid });
+      table[node][tl.tile].push({ t0, t1, id: vid, q });
     }
   };
   const release = (node: number, vid: number) => {
@@ -389,15 +434,17 @@ export const runCity = (cfg: CityConfig): CityRun => {
   };
 
   const exitLink = (veh: Vehicle) => linkOf(veh.node, turnTo(linkDir(veh.link), veh.turn));
+  const exitTail = (ex: number) => {
+    const q = queues[qk(ex, 0)];
+    return q.length ? V[q[q.length - 1]] : null;
+  };
   const exitHasRoom = (veh: Vehicle) => {
     const ex = exitLink(veh);
-    if (queues[ex].length + incoming[ex] >= cap - exitReserve) return false;
+    // 出口の走行車線に、交差点内から向かっている車の分も含めて空きがあるか
+    if (queues[qk(ex, 0)].length + incoming[ex] >= mainCap - exitReserve) return false;
     // 出口の入り口付近で止まっている車がいれば入らない（交差点内で止まらないため）
-    const q = queues[ex];
-    if (q.length) {
-      const tail = V[q[q.length - 1]];
-      if (tail.s < CAR_LEN + AV.s0 + 3 && tail.v < 3) return false;
-    }
+    const tail = exitTail(ex);
+    if (tail && tail.s < CAR_LEN + AV.s0 + 3 && tail.v < 3) return false;
     return true;
   };
 
@@ -405,9 +452,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
   const decide = (veh: Vehicle, t: number, tReq: number, Dreq: number, vReq: number) => {
     const din = linkDir(veh.link);
     const m = moveOf(din, veh.turn);
-    // 交差点内の速さ：曲がれる上限（直進は制限速度）
     const vc = m.vMax;
-    // 要求を出した時点の状態から、加減速を考えて停止線に着く時刻を見積もる
     // 返答が車に届くのは tReq + latency。それまで車は停止線に向けて減速を続けるので、
     // 返答後に残る距離と速さから到着時刻を見積もる（遅れを見込んだ設計）
     const lat = cfg.control === "aim" ? cfg.latency : 0;
@@ -423,19 +468,21 @@ export const runCity = (cfg: CityConfig): CityRun => {
       for (let d = 0; d < 4; d++) {
         if (d === din) continue;
         const l = linkOf(nextNode(veh.node, (d + 2) % 4), d);
-        const q = queues[l];
-        if (!q.length) continue;
-        const f = V[q[0]];
-        if (f.waitSince >= 0 && t - f.waitSince > cfg.starvationLimit && !(veh.waitSince >= 0 && veh.waitSince <= f.waitSince)) return null;
+        for (const lane of [0, 1]) {
+          const q = queues[qk(l, lane)];
+          if (!q.length) continue;
+          const f = V[q[0]];
+          if (f.waitSince >= 0 && t - f.waitSince > cfg.starvationLimit && !(veh.waitSince >= 0 && veh.waitSince <= f.waitSince)) return null;
+        }
       }
     }
     if (cfg.control === "signal") {
-      const g = greenFor(veh.node, din, tA);
-      const gNow = greenFor(veh.node, din, t);
+      const g = greenFor(din, tA);
+      const gNow = greenFor(din, t);
       if (!gNow.green || !g.green) return null;
       if (tA - t + m.len / vc > gNow.endIn + 3) return null; // 黄が終わるまでに抜けきれない
     }
-    if (!tilesFree(veh.node, m, tA, ve, vc, t)) return null;
+    if (!tilesFree(veh.node, m, tA, ve, vc, t, qk(veh.link, veh.lane))) return null;
     return { tA, vc, ve };
   };
 
@@ -450,6 +497,14 @@ export const runCity = (cfg: CityConfig): CityRun => {
   const accs = new Float64Array(V.length);
   const recEvery = cfg.record ? Math.max(1, Math.round(1 / (cfg.record.hz * DT))) : 0;
 
+  /** 右折専用レーンに入れるか（レーンの最後尾に空きがあるか） */
+  const pocketHasRoom = (veh: Vehicle) => {
+    const q = queues[qk(veh.link, 1)];
+    if (!q.length) return true;
+    const tail = V[q[q.length - 1]];
+    return tail.s - CAR_LEN - AV.s0 > Math.max(veh.s, pocketStart);
+  };
+
   for (let step = 0; step <= steps; step++) {
     const t = step * DT;
     if (step % 50 === 0) purge(t);
@@ -462,7 +517,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
       const limit = cfg.demand.maxActive ?? Infinity;
       gateWaiting = 0;
       // 入りたくなった順（先着順）に入れる
-      if (step % 10 === 0 || !gateOrder) gateOrder = V.filter((v) => v.parked).sort((a, b) => a.readyAt - b.readyAt);
+      if (!gateOrder) gateOrder = V.filter((v) => v.parked).sort((a, b) => a.readyAt - b.readyAt);
       for (const veh of gateOrder) {
         if (!veh.parked || t < veh.readyAt) continue;
         if (active >= limit) {
@@ -470,32 +525,54 @@ export const runCity = (cfg: CityConfig): CityRun => {
           continue;
         }
         const l = Math.floor(r() * nodes * 4);
-        const q = queues[l];
+        const q = queues[qk(l, 0)];
         const clear = incoming[l] === 0 && (!q.length || V[q[q.length - 1]].s > CAR_LEN + AV.s0 + 6);
         if (!clear) {
           gateWaiting++;
           continue;
         }
-        veh.parked = false;
-        veh.link = l;
-        veh.node = linkTo(l);
-        veh.s = 0;
-        veh.v = 5;
-        veh.inX = false;
-        veh.res = null;
-        veh.pendingUntil = -1;
-        veh.pendingResult = null;
-        veh.waitSince = -1;
-        veh.turn = pickTurn();
+        Object.assign(veh, {
+          parked: false,
+          link: l,
+          lane: 0,
+          node: linkTo(l),
+          s: 0,
+          v: 5,
+          inX: false,
+          res: null,
+          pendingUntil: -1,
+          pendingResult: null,
+          waitSince: -1,
+          turn: pickTurn(),
+        });
         q.push(veh.id);
         active++;
       }
     }
 
-    // ---- 1) 予約の要求と返答
-    for (const q of queues) {
+    // ---- 0.5) 右折車は、右折専用レーンの入り口で車線を移る
+    for (let l = 0; l < nodes * 4; l++) {
+      const q = queues[qk(l, 0)];
+      for (let i = 0; i < q.length; i++) {
+        const veh = V[q[i]];
+        if (veh.turn !== "R" || veh.s < pocketStart) continue;
+        if (!pocketHasRoom(veh)) break; // 入れない：ここで待つ（後続もふさがる）
+        q.splice(i, 1);
+        i--;
+        veh.lane = 1;
+        queues[qk(l, 1)].push(veh.id);
+      }
+    }
+
+    inXNow.clear();
+    for (const veh of V) if (veh.inX && !veh.parked) (inXNow.get(veh.node) ?? inXNow.set(veh.node, []).get(veh.node)!).push(veh);
+
+    // ---- 1) 予約の要求と返答（各車線の先頭の車）
+    for (let k = 0; k < queues.length; k++) {
+      const q = queues[k];
       if (!q.length) continue;
       const veh = V[q[0]];
+      if (veh.lane === 0 && veh.turn === "R") continue; // まだ右折レーンに入っていない
       const D = linkLen - veh.s;
       // 返答の到着
       if (veh.pendingUntil >= 0 && t >= veh.pendingUntil) {
@@ -504,7 +581,6 @@ export const runCity = (cfg: CityConfig): CityRun => {
           veh.res.known = true;
           veh.res.knownAt = t;
         } else if (veh.pendingResult === "lost") {
-          // 返答が来ない：時間切れまで待ってから再要求（交差点側の予約は残ったまま）
           if (veh.res) veh.res = null;
           cancelLog.push(t);
         }
@@ -512,11 +588,12 @@ export const runCity = (cfg: CityConfig): CityRun => {
       }
       if (veh.res || veh.pendingUntil >= 0) continue;
       if (D > 70) continue; // 停止線の手前70mから要求する
+      const m = moveOf(linkDir(veh.link), veh.turn);
       if (cfg.control === "signal") {
         const g = decide(veh, t, t, D, veh.v);
         if (g) {
           veh.res = { tA: g.tA, vc: g.vc, known: true, knownAt: t, lost: false };
-          reserve(veh.node, moveOf(linkDir(veh.link), veh.turn), g.tA, g.ve, g.vc, veh.id);
+          reserve(veh.node, m, g.tA, g.ve, g.vc, veh.id, k);
         }
         continue;
       }
@@ -525,10 +602,9 @@ export const runCity = (cfg: CityConfig): CityRun => {
       const g = decide(veh, tArrive, t, D, veh.v);
       const lost = r() < cfg.loss;
       if (g) {
-        reserve(veh.node, moveOf(linkDir(veh.link), veh.turn), g.tA, g.ve, g.vc, veh.id);
+        reserve(veh.node, m, g.tA, g.ve, g.vc, veh.id, k);
         veh.res = lost ? null : { tA: g.tA, vc: g.vc, known: false, knownAt: -1, lost: false };
         veh.pendingResult = lost ? "lost" : "grant";
-        // 失われた返答は、時間切れ（遅延＋1秒）まで分からない
         veh.pendingUntil = t + (lost ? cfg.latency + 1.0 : cfg.latency);
       } else {
         veh.pendingResult = lost ? "lost" : "reject";
@@ -542,17 +618,22 @@ export const runCity = (cfg: CityConfig): CityRun => {
     for (const veh of V) {
       if (veh.parked) continue;
       let a: number;
+      const v0 = AV.v0;
       if (!veh.inX) {
-        const q = queues[veh.link];
+        const q = queues[qk(veh.link, veh.lane)];
         const idx = q.indexOf(veh.id);
         const D = linkLen - veh.s;
-        const v0 = AV.v0;
+        // 右折車が右折レーンに入れずに待つ地点
+        const blockedPocket = veh.lane === 0 && veh.turn === "R" && !pocketHasRoom(veh);
         if (idx > 0) {
           const lead = V[q[idx - 1]];
           a = idmAcc(veh.v, lead.s - CAR_LEN - veh.s, veh.v - lead.v, v0);
+          if (blockedPocket) a = Math.min(a, idmAcc(veh.v, pocketStart - veh.s - 0.5, veh.v, v0));
+        } else if (veh.lane === 0 && veh.turn === "R") {
+          // 先頭の右折車：右折レーンの入り口まで進む（空いていなければそこで止まる）
+          a = blockedPocket ? idmAcc(veh.v, pocketStart - veh.s - 0.5, veh.v, v0) : idmAcc(veh.v, 1e4, 0, v0);
         } else {
           // 先頭の車
-          const m = moveOf(linkDir(veh.link), veh.turn);
           const res = veh.res && veh.res.known ? veh.res : null;
           if (!res) {
             // 許可がない：停止線で止まる
@@ -563,36 +644,30 @@ export const runCity = (cfg: CityConfig): CityRun => {
             const tLeft = res.tA - t;
             const vDes = tLeft > 0.05 ? Math.min(AV.v0, D / tLeft) : res.vc;
             a = Math.max(-AV.bMax, Math.min(AV.a, (vDes - veh.v) * 1.2));
-            // 交差点に入る速さを守る
             if (veh.v > res.vc) a = Math.min(a, (res.vc * res.vc - veh.v * veh.v) / (2 * Math.max(D, 0.5)));
-            // 予約時刻より早く着いてしまう場合だけ、停止線の手前で待つ
             if (t < res.tA - 0.6 && D < 4) a = Math.min(a, idmAcc(veh.v, D - 0.5, veh.v, v0));
-            // 前に出た車（交差点内や出口の道路）に近づきすぎない
-            const lo = lastOut[veh.link];
-            if (lo >= 0) {
-              const L = V[lo];
-              const ahead = L.inX ? L.s : L.link === exitLink(veh) ? moveOf(linkDir(veh.link), veh.turn).len + L.s : Infinity;
-              if (ahead < 60) a = Math.min(a, idmAcc(veh.v, D + ahead - CAR_LEN, veh.v - L.v, v0));
-            }
-            void m;
+          }
+          // 同じ車線から先に交差点へ入った車に近づきすぎない（隊列）
+          const lo = lastOut[qk(veh.link, veh.lane)];
+          if (lo >= 0) {
+            const L = V[lo];
+            const myMove = moveOf(linkDir(veh.link), veh.turn);
+            const ahead = L.inX && L.link === veh.link ? L.s : !L.inX && L.link === exitLink(veh) ? myMove.len + L.s : Infinity;
+            if (ahead < 60) a = Math.min(a, idmAcc(veh.v, D + ahead - CAR_LEN, veh.v - L.v, v0));
           }
         }
       } else {
-        // 交差点内：一定の速さで抜ける。出口の道路の最後尾に近づきすぎない
+        // 交差点内：曲がれる速さで抜ける。前の車・出口の最後尾・合流する車に近づきすぎない
         const m = moveOf(linkDir(veh.link), veh.turn);
-        a = (Math.min(m.vMax, Math.max(veh.res?.vc ?? 4, 3)) - veh.v) * 1.0;
-        const ex = queues[exitLink(veh)];
-        if (ex.length) {
-          const tail = V[ex[ex.length - 1]];
-          a = Math.min(a, idmAcc(veh.v, m.len - veh.s + tail.s - CAR_LEN, veh.v - tail.v, AV.v0));
-        }
-        // 同じ出口へ向かう車（同じ道路から先に入った車や、別の方向から合流する車）のうち、出口に近い車に続く
+        a = (m.vMax - veh.v) * 1.0;
+        const tail = exitTail(exitLink(veh));
+        if (tail) a = Math.min(a, idmAcc(veh.v, m.len - veh.s + tail.s - CAR_LEN, veh.v - tail.v, AV.v0));
         const myLeft = m.len - veh.s;
         const myExit = exitLink(veh);
         for (const o of inXByNode.get(veh.node) ?? []) {
           if (o === veh) continue;
           const mo = moveOf(linkDir(o.link), o.turn);
-          const sameLane = o.link === veh.link && o.turn === veh.turn && o.s > veh.s;
+          const sameLane = o.link === veh.link && o.lane === veh.lane && o.s > veh.s && (o.turn === veh.turn || o.s - veh.s < 10);
           const oLeft = mo.len - o.s;
           if (sameLane) a = Math.min(a, idmAcc(veh.v, o.s - veh.s - CAR_LEN, veh.v - o.v, AV.v0));
           else if (exitLink(o) === myExit && oLeft < myLeft) a = Math.min(a, idmAcc(veh.v, myLeft - oLeft - CAR_LEN, veh.v - o.v, AV.v0));
@@ -614,6 +689,13 @@ export const runCity = (cfg: CityConfig): CityRun => {
       if (!veh.inX) {
         const D = linkLen - veh.s;
         if (D < 0.6 && veh.v < 0.3 && veh.waitSince < 0) veh.waitSince = t;
+        // 右折車は右折レーンの入り口を越えない（レーンに入るまで）
+        if (veh.lane === 0 && veh.turn === "R" && veh.s > pocketStart + 0.5) {
+          veh.s = pocketStart + 0.5;
+          veh.v = Math.min(veh.v, 0.5);
+        }
+        // 停止線の手前で並んで止まっていた（飽和交通流率の計測用）
+        if (veh.v < 1 && D < 40) veh.queuedAtEntry = true;
         // 予約時刻を大きく過ぎた（通信の遅れで間に合わない）→ 取り消して出し直す
         if (veh.res && veh.res.known && t > veh.res.tA + 0.3 && veh.s < linkLen) {
           release(veh.node, veh.id);
@@ -622,8 +704,8 @@ export const runCity = (cfg: CityConfig): CityRun => {
         }
         if (veh.s >= linkLen) {
           // 出口の入り口が詰まっていれば、予約があっても入らない（交差点内で止まらない）
-          const exq = veh.res ? queues[exitLink(veh)] : [];
-          const blocked = exq.length > 0 && V[exq[exq.length - 1]].s < CAR_LEN + AV.s0 + 2 && V[exq[exq.length - 1]].v < 2;
+          const tail = veh.res ? exitTail(exitLink(veh)) : null;
+          const blocked = tail !== null && tail.s < CAR_LEN + AV.s0 + 2 && tail.v < 2;
           if (blocked && veh.res) {
             release(veh.node, veh.id);
             veh.res = null;
@@ -635,10 +717,15 @@ export const runCity = (cfg: CityConfig): CityRun => {
             continue;
           }
           // 交差点へ
-          const q = queues[veh.link];
+          const k = qk(veh.link, veh.lane);
+          const q = queues[k];
           q.shift();
-          lastOut[veh.link] = veh.id;
+          // 並んでいた車が続けて発進した間隔（直進の走行車線のみ）
+          if (veh.queuedAtEntry && veh.turn === "S" && t - lastEnter[k] < 4) satHeadways.push(t - lastEnter[k]);
+          lastEnter[k] = t;
+          lastOut[k] = veh.id;
           veh.inX = true;
+          veh.queuedAtEntry = false;
           veh.s = veh.s - linkLen;
           incoming[exitLink(veh)]++;
           veh.waitSince = -1;
@@ -654,6 +741,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
           veh.inX = false;
           veh.s = veh.s - m.len;
           veh.link = ex;
+          veh.lane = 0;
           veh.node = linkTo(ex);
           veh.res = null;
           veh.turn = pickTurn();
@@ -672,7 +760,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
               continue;
             }
           }
-          queues[ex].push(veh.id);
+          queues[qk(ex, 0)].push(veh.id);
         }
       }
     }
@@ -715,8 +803,11 @@ export const runCity = (cfg: CityConfig): CityRun => {
       for (let n = 0; n < nodes; n++) {
         let waiting = false;
         for (let d = 0; d < 4; d++) {
-          const q = queues[linkOf(nextNode(n, (d + 2) % 4), d)];
-          if (q.length && V[q[0]].waitSince >= 0) waiting = true;
+          const l = linkOf(nextNode(n, (d + 2) % 4), d);
+          for (const lane of [0, 1]) {
+            const q = queues[qk(l, lane)];
+            if (q.length && V[q[0]].v < 0.5) waiting = true;
+          }
         }
         if (waiting && t - lastCross[n] > 60) stalled++;
       }
@@ -756,9 +847,17 @@ export const runCity = (cfg: CityConfig): CityRun => {
           const d = linkDir(veh.link);
           const from = nodeXY(Math.floor(veh.link / 4));
           const lo = leftOf(d);
-          x = from.x + DIRS[d][0] * (H + veh.s) + lo[0] * LANE / 2;
-          z = from.z + DIRS[d][1] * (H + veh.s) + lo[1] * LANE / 2;
+          // 右折レーンへ移る車は、入り口から10mかけて中央寄りへ寄る
+          const shift = veh.lane === 1 ? Math.max(0, Math.min(1, (veh.s - pocketStart) / 10)) : 0;
+          const off = LANE * (1 - shift);
+          x = from.x + DIRS[d][0] * (H + veh.s) + lo[0] * off;
+          z = from.z + DIRS[d][1] * (H + veh.s) + lo[1] * off;
           heading = Math.atan2(DIRS[d][1], DIRS[d][0]);
+          if (veh.lane === 1 && shift < 1) {
+            // 車線変更中は、中央寄りへ少し斜めを向く
+            heading = Math.atan2(DIRS[d][1] - lo[1] * (LANE / 10), DIRS[d][0] - lo[0] * (LANE / 10));
+            steer = -0.08;
+          }
         }
         const o = veh.id * REC;
         cars[o] = x;
@@ -784,6 +883,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
   const tail = samples.filter((s) => s.t > cfg.duration * 0.6);
   const avg = (f: (s: Sample) => number) => tail.reduce((a, s) => a + (Number.isFinite(f(s)) ? f(s) : 0), 0) / Math.max(1, tail.length);
   const last = samples[samples.length - 1];
+  const hw = satHeadways.length ? satHeadways.reduce((a, b) => a + b, 0) / satHeadways.length : NaN;
   return {
     config: cfg,
     samples,
@@ -797,6 +897,7 @@ export const runCity = (cfg: CityConfig): CityRun => {
       trips: avg((s) => s.trips),
       gridlock: last.flow < 1,
       conflicts,
+      saturationFlow: 3600 / hw,
     },
   };
 };
