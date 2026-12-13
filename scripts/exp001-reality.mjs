@@ -89,7 +89,7 @@ const p1 = bars(
 );
 const realLane = real.saturation * real.greenShare;
 const p2 = bars(
-  "② 1車線あたりの流れ：シミュレーション と 信号交差点の設計値",
+  "② 1車線あたりの流れ（街全体の平均）と、信号交差点の1車線の上限",
   "台/時",
   [
     { label: "信号交差点の設計値", sub: `基本飽和交通流率 ${real.saturation}台/青1時間 × 青の割合${real.greenShare}（仮定）`, v: realLane, color: C.white, text: `約${f0(realLane)} 台/時` },
@@ -97,7 +97,7 @@ const p2 = bars(
     { label: "シミュ：信号ゼロ", sub: "同上", v: sim.laneAim, color: C.cyan, text: `${f0(sim.laneAim)} 台/時` },
   ],
   1000,
-  `→ シミュレーションの交差点は、現実の設計値の約${f0((sim.laneSignal / realLane) * 100)}〜${f0((sim.laneAim / realLane) * 100)}%しか流していない（慎重すぎる運転・交差点の作り）。`,
+  `→ 街全体の平均。全交差点が常に満杯で流れるわけではない（青でも車が来ない・出口が詰まる）ため、1車線の上限（設計値）の約${f0((sim.laneSignal / realLane) * 100)}〜${f0((sim.laneAim / realLane) * 100)}%になる。上限そのものは⓪で現実に合わせた。`,
 );
 
 const font = `@font-face{font-family:'Noto Sans JP';src:url(data:font/ttf;base64,${readFileSync("public/fonts/NotoSansJP-VF.ttf").toString("base64")}) format('truetype');font-weight:100 900}`;
