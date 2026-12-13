@@ -28,3 +28,4 @@ node scripts/voicevox.mjs scripts/narration-coin.json public/voice/coin
 | レジ1台 vs 4台（待ち行列） | ショート 1080×1920・約37秒（3D・BGMつき） | `src/videos/checkout/` | [docs/checkout.md](docs/checkout.md) |
 | 300mのビルから1円玉（空気抵抗） | ショート 1080×1920・約24秒（3D・BGMつき） | `src/videos/coin/` | [docs/coin.md](docs/coin.md) |
 | もし空気が1分だけ消えたら？（もしも系） | ショート 1080×1920・約42秒（ローポリ3D・文字だけ・BGMつき） | `src/videos/air/` | [docs/air.md](docs/air.md) |
+| もし地球の自転が1秒だけ止まったら？（もしも系） | ショート 1080×1920・約40秒（ローポリ3D・文字だけ・BGMつき） | `src/videos/earth/` | [docs/earth.md](docs/earth.md) |
