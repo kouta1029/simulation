@@ -60,6 +60,7 @@ export const HudFrame: React.FC<{
   status?: string; // 右下の状態表示
   statusColor?: string;
   intro?: number; // 0→1 で枠が現れる
+  showClock?: boolean; // 経過時間を出すか（シミュレーション以外の画面では消す）
 }> = ({
   t,
   expId,
@@ -70,6 +71,7 @@ export const HudFrame: React.FC<{
   status = "観測中",
   statusColor = BRAND.normal,
   intro = 1,
+  showClock = true,
 }) => {
   const L = 36; // ブラケットの長さ
   const m = 34; // 画面端からの余白
@@ -126,7 +128,7 @@ export const HudFrame: React.FC<{
       </div>
 
       {/* 右上：経過時間 */}
-      <div style={{ position: "absolute", right: 70, top: 62, textAlign: "right", opacity: intro }}>
+      <div style={{ position: "absolute", right: 70, top: 62, textAlign: "right", opacity: showClock ? intro : 0 }}>
         <div style={{ ...mono, fontSize: 18, color: BRAND.hudDim }}>{clockLabel}</div>
         <div style={{ ...mono, fontSize: 46, fontWeight: 500, marginTop: 2 }}>
           <span style={{ color: BRAND.hudDim, fontSize: 30 }}>T+ </span>

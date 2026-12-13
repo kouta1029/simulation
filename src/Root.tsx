@@ -1,5 +1,6 @@
 import { Composition, Folder } from "remotion";
 import { GpuCheck } from "./GpuCheck";
+import { EXP001_DURATION, EXP001_SCENES, Exp001Video } from "./videos/exp001/Exp001Video";
 import { EXP001_TEST_SECONDS, Exp001Test } from "./videos/exp001/Exp001Test";
 import { SIMULOG_TEST_SECONDS, SimulogTest } from "./videos/simulog/SimulogTest";
 import { FPS as SPACE_FPS, MOON_ORBIT_SECONDS, MoonOrbit } from "./videos/space/MoonOrbit";
@@ -77,6 +78,27 @@ export const RemotionRoot: React.FC = () => {
         fps={Traffic.FPS}
         width={Traffic.W}
         height={Traffic.H}
+      />
+      <Folder name="Exp001-Scenes">
+        {EXP001_SCENES.map((s, i) => (
+          <Composition
+            key={s.name}
+            id={`Exp001-${String(i + 1).padStart(2, "0")}-${s.name}`}
+            component={s.C}
+            durationInFrames={s.durationInFrames}
+            fps={30}
+            width={1920}
+            height={1080}
+          />
+        ))}
+      </Folder>
+      <Composition
+        id="Exp001Long"
+        component={Exp001Video}
+        durationInFrames={EXP001_DURATION}
+        fps={30}
+        width={1920}
+        height={1080}
       />
       <Composition
         id="Exp001Test"
