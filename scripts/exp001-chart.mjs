@@ -1,7 +1,8 @@
 // EXP-001 一括実験の結果をグラフ画像にする（確認用）
 // 実行：node scripts/exp001-chart.mjs  → out/exp001/sweep-chart.png
 import { readFileSync, mkdirSync } from "node:fs";
-import { chromium } from "playwright";
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
 
 const data = JSON.parse(readFileSync("src/videos/exp001/data/sweep.json", "utf8")).results;
 const C = { bg: "#0F172A", grid: "#1E293B", text: "#E2E8F0", dim: "#94A3B8", cyan: "#0EA5E9", red: "#F43F5E", amber: "#F59E0B", white: "#CBD5E1", violet: "#A78BFA" };
