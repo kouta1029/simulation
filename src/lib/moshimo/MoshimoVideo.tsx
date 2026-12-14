@@ -11,7 +11,7 @@ import { BODIES } from "../people/bodies";
 import { Person } from "../people/Person";
 import { SET_BG, SetScene } from "../sets";
 import { Cam, mixCam, project, pushIn, Shot, shotCam } from "./camera";
-import { actorsAt, beatAt, spotsAt, Story, storyDuration, Timed, timeBeats } from "./story";
+import { actorsAt, beatAt, clockAt, spotsAt, Story, storyDuration, Timed, timeBeats } from "./story";
 import { H, W } from "./theme";
 import { AskCard, Bubble, Caption, ChoiceCards, Stamp, Situation, TimeJump, TitleBar } from "./ui";
 
@@ -116,7 +116,7 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
         <ambientLight intensity={1.5} />
         <directionalLight position={[4, 8, 6]} intensity={2.0} />
         <directionalLight position={[-5, 4, -2]} intensity={0.5} />
-        <SetScene name={story.set} />
+        <SetScene name={story.set} clock={clockAt(beats, b.time && local < 8 ? Math.max(0, b.index - 1) : b.index)} />
         {actors
           .filter((a) => !a.hide)
           .map((a, i) => (

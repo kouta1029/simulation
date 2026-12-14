@@ -2,7 +2,7 @@
 import React from "react";
 import { Box } from "./Box";
 
-export type Expression = "normal" | "happy" | "angry" | "sad" | "surprised" | "sly" | "worried";
+export type Expression = "normal" | "happy" | "angry" | "sad" | "surprised" | "sly" | "worried" | "smile" | "sleepy";
 
 export const EXPRESSIONS: { id: Expression; label: string }[] = [
   { id: "normal", label: "ふつう" },
@@ -12,6 +12,8 @@ export const EXPRESSIONS: { id: Expression; label: string }[] = [
   { id: "surprised", label: "驚く" },
   { id: "sly", label: "ずるい" },
   { id: "worried", label: "困る" },
+  { id: "smile", label: "作り笑い" },
+  { id: "sleepy", label: "眠い" },
 ];
 
 const DARK = "#2A211C";
@@ -36,11 +38,17 @@ export const Face: React.FC<{
   const eyes: React.ReactNode[] = [];
   for (const side of [-1, 1]) {
     const x = side * ex2;
-    if (ex === "happy") {
+    if (ex === "happy" || ex === "smile") {
       // 「^」の形の目
       eyes.push(
         <Box key={`a${side}`} p={[x - s * 0.035, ey, z]} s={[s * 0.09, s * 0.035, 0.008]} r={[0, 0, 0.6]} c={DARK} />,
         <Box key={`b${side}`} p={[x + s * 0.035, ey, z]} s={[s * 0.09, s * 0.035, 0.008]} r={[0, 0, -0.6]} c={DARK} />,
+      );
+    } else if (ex === "sleepy") {
+      // 半分閉じた目（まぶたの線＋下半分の黒目）
+      eyes.push(
+        <Box key={`s${side}`} p={[x, ey - s * 0.04, z]} s={[s * 0.1, s * 0.05, 0.008]} c={DARK} />,
+        <Box key={`l${side}`} p={[x, ey - s * 0.01, z2]} s={[s * 0.13, s * 0.025, 0.004]} c={DARK} />,
       );
     } else if (blink && ex !== "surprised") {
       eyes.push(<Box key={`c${side}`} p={[x, ey - s * 0.03, z]} s={[s * 0.11, s * 0.03, 0.008]} c={DARK} />);
@@ -58,8 +66,9 @@ export const Face: React.FC<{
   }
 
   // まゆ：内側の端の上下で気持ちを出す（+ で内側が下がる）
-  const browTilt = { normal: 0, happy: -0.1, angry: 0.4, sad: -0.35, surprised: -0.05, sly: 0.15, worried: -0.4 }[ex];
-  const browY = s * (ex === "surprised" ? 0.22 : 0.17);
+  // 作り笑い：目と口は笑っているのに、まゆだけ困っている
+  const browTilt = { normal: 0, happy: -0.1, angry: 0.4, sad: -0.35, surprised: -0.05, sly: 0.15, worried: -0.4, smile: -0.32, sleepy: -0.12 }[ex];
+  const browY = s * (ex === "surprised" ? 0.22 : ex === "sleepy" ? 0.14 : 0.17);
   const browColor = old ? "#9A9A9A" : DARK;
   const brows = [-1, 1].map((side) => (
     <Box
@@ -83,6 +92,19 @@ export const Face: React.FC<{
         <Box p={[0, my - h * 0.25, z2]} s={[s * 0.12, h * 0.4, 0.004]} c={TONGUE} />
       </>
     );
+  } else if (ex === "smile") {
+    // 口を閉じたまま口角だけ上げる（ニッ）
+    const w = s * 0.08;
+    m = talkH > s * 0.02 ? (
+      <Box p={[0, my, z]} s={[s * 0.16, s * 0.03 + talkH, 0.008]} c={MOUTH} />
+    ) : (
+      <>
+        <Box p={[-w * 0.5, my, z]} s={[w, s * 0.03, 0.008]} r={[0, 0, -0.35]} c={DARK} />
+        <Box p={[w * 0.5, my, z]} s={[w, s * 0.03, 0.008]} r={[0, 0, 0.35]} c={DARK} />
+      </>
+    );
+  } else if (ex === "sleepy") {
+    m = <Box p={[0, my - s * 0.01, z]} s={[s * 0.07, s * 0.05 + talkH, 0.008]} c={MOUTH} />;
   } else if (ex === "surprised") {
     m = <Box p={[0, my - s * 0.01, z]} s={[s * 0.1, s * 0.13 + talkH * 0.3, 0.008]} c={MOUTH} />;
   } else if (ex === "sly") {

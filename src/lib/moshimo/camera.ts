@@ -5,14 +5,14 @@ import { Vec3 } from "../people/actions";
 export type Cam = { pos: Vec3; target: Vec3; fov: number };
 
 export type Shot =
-  | { type: "wide" } // セット全体
+  | { type: "wide" } // 全員が入る引きの画（最低でもセットの全体くらい）
   | { type: "two"; a: string; b: string } // 2人
   | { type: "group"; who: string[] } // 複数人
   | { type: "close"; who: string } // 1人に寄る
   | { type: "over"; from: string; to: string }; // from の肩ごしに to を見る
 
 /** カメラ計算に使う人物の情報（足元の位置と、頭の中心の高さ） */
-export type Spot = { x: number; z: number; head: number };
+export type Spot = { x: number; z: number; head: number; hidden?: boolean };
 
 const norm = (v: Vec3): Vec3 => {
   const l = Math.hypot(...v) || 1;
@@ -37,8 +37,17 @@ export const shotCam = (shot: Shot, spots: Record<string, Spot>): Cam => {
     return s;
   };
   switch (shot.type) {
-    case "wide":
-      return WIDE;
+    case "wide": {
+      // 登場している全員が入るように引く（少なくとも基本の全体ショットくらいは引く）
+      const ps = Object.values(spots).filter((p) => !p.hidden);
+      if (ps.length === 0) return WIDE;
+      const xs = ps.map((p) => p.x);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const cz = ps.reduce((sum, p) => sum + p.z, 0) / ps.length;
+      const t: Vec3 = [cx, 1.2, cz]; // 人物をやや下に置き、上にタイトル・吹き出しの場所を空ける
+      const d = Math.max(8.2, distFor(Math.max(...xs) - Math.min(...xs) + 1.3, 34));
+      return { pos: at(t, d), target: t, fov: 34 };
+    }
     case "two":
     case "group": {
       const who = shot.type === "two" ? [shot.a, shot.b] : shot.who;

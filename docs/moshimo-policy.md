@@ -69,7 +69,13 @@
 
 参考チャンネルの特徴（カウントダウンタイマー、四隅のカメラ枠）は使わない。
 
-### 新しい動画の作り方
+### 新しい動画の作り方（別のAIが書いたJSONから）
+1. `docs/prompts/moshimo-script-prompt.md` のプロンプトでJSONを書かせる。
+2. `src/videos/moshimo/<名前>/script.json` に保存し、`src/videos/moshimo/asakatsu/story.ts` をまねて `story.ts` を作る（`fromScript()` で読み込むだけ）。
+3. `src/Root.tsx` に `<Composition>` を1行追加。知らない動作・表情・人物名などがあると、Studio／書き出しの時点でエラーになり、どこが違うか表示される。
+4. 投稿用のタイトル・概要欄・固定コメントは `docs/moshimo/<名前>.md` にまとめる。
+
+### 新しい動画の作り方（台本を直接書く場合）
 1. `src/videos/moshimo/_template/story.ts` を `src/videos/moshimo/<名前>/story.ts` にコピーする。
 2. 書き換える項目：
    - `title`（【】で囲んだ部分がキーワードの色になる。改行は `\n`）、`situation`、`choices`、`stamp`、`ask`

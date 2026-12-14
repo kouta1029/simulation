@@ -120,10 +120,24 @@ export const Door: React.FC<P & { color?: string }> = ({ color = "#A9845E", ...g
   </G>
 );
 
-export const WallClock: React.FC<P> = (g) => (
-  <G {...g}>
-    <Box p={[0, 0, 0]} s={[0.4, 0.4, 0.05]} c="#FAFAFA" />
-    <Box p={[0, 0.06, 0.03]} s={[0.03, 0.14, 0.01]} c="#333" />
-    <Box p={[0.05, 0, 0.03]} s={[0.12, 0.03, 0.01]} c="#333" />
-  </G>
-);
+/** 壁掛け時計。minutes は 0時からの分（7:30 なら 450）。針は時刻どおりに回る */
+export const WallClock: React.FC<P & { minutes?: number }> = ({ minutes = 600, ...g }) => {
+  const hourA = -((minutes / 60) % 12) / 12 * Math.PI * 2;
+  const minA = -(minutes % 60) / 60 * Math.PI * 2;
+  return (
+    <G {...g}>
+      <Box p={[0, 0, 0]} s={[0.46, 0.46, 0.05]} c="#3A3F4A" />
+      <Box p={[0, 0, 0.02]} s={[0.4, 0.4, 0.04]} c="#FAFAFA" />
+      {[0, 1, 2, 3].map((i) => (
+        <Box key={i} p={[Math.sin((i * Math.PI) / 2) * 0.16, Math.cos((i * Math.PI) / 2) * 0.16, 0.042]} s={[0.025, 0.025, 0.005]} c="#666" />
+      ))}
+      <group position={[0, 0, 0.045]} rotation={[0, 0, hourA]}>
+        <Box p={[0, 0.05, 0]} s={[0.035, 0.11, 0.008]} c="#222" />
+      </group>
+      <group position={[0, 0, 0.05]} rotation={[0, 0, minA]}>
+        <Box p={[0, 0.075, 0]} s={[0.022, 0.16, 0.008]} c="#222" />
+      </group>
+      <Box p={[0, 0, 0.056]} s={[0.035, 0.035, 0.006]} c="#C0392B" />
+    </G>
+  );
+};

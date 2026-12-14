@@ -49,7 +49,9 @@ export type Action =
   | "sad" // 落ち込む
   | "surprised" // 驚く
   | "jump" // ジャンプ
-  | "sit"; // 座る
+  | "sit" // 座る
+  | "yawn" // あくび
+  | "sigh"; // ため息（肩が落ちる）
 
 export const ACTIONS: { id: Action; label: string }[] = [
   { id: "idle", label: "立つ" },
@@ -72,6 +74,8 @@ export const ACTIONS: { id: Action; label: string }[] = [
   { id: "surprised", label: "驚く" },
   { id: "jump", label: "ジャンプ" },
   { id: "sit", label: "座る" },
+  { id: "yawn", label: "あくび" },
+  { id: "sigh", label: "ため息" },
 ];
 
 const S = Math.sin;
@@ -143,6 +147,16 @@ export const actionPose = (a: Action, t: number): Pose => {
       const c = (t % 30) / 30;
       const up = Math.max(0, S(c * Math.PI)) * 0.45;
       return pose({ lift: up, armL: [-0.4, 0, 1.2 * (up > 0.05 ? 1 : 0.2)], armR: [-0.4, 0, 1.2 * (up > 0.05 ? 1 : 0.2)], legL: [-0.25 * (up > 0.05 ? 1 : 0), 0, 0], legR: [0.15 * (up > 0.05 ? 1 : 0), 0, 0] });
+    }
+    case "yawn": {
+      // 2秒周期：のびをしながら口を大きく開ける
+      const k = ease((t % 60) / 14) - ease(((t % 60) - 34) / 14);
+      return pose({ lift: breath, head: [-0.35 * k, 0, 0.05 * k], armL: [-0.2, 0, 0.06 + 2.4 * k], armR: [-0.4 * k, 0, 0.06 + 0.3 * k], torso: [-0.08 * k, 0, 0], mouth: k });
+    }
+    case "sigh": {
+      // 肩が落ちて、頭が下がる（ゆっくり）
+      const k = ease(t / 20);
+      return pose({ lift: -0.02 * k, torso: [0.15 * k, 0, 0], head: [0.35 * k, 0, 0], armL: [0.05, 0, 0.02], armR: [0.05, 0, 0.02], mouth: t < 25 ? 0.3 * k : 0 });
     }
     case "sit":
       return pose({ sit: 1, armL: [-0.55, 0, 0.04], armR: [-0.55, 0, 0.04], lift: breath * 0.5 });

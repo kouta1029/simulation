@@ -9,18 +9,18 @@ export const SET_LABELS: Record<SetName, string> = { room: "部屋", office: "�
 
 const X0 = -4.5;
 const Z0 = -3.5;
-const WALL_H = 4.2;
+const WALL_H = 6.0;
 const BACK = Z0 + 0.06; // 奥の壁の表面
 const LEFT = X0 + 0.06; // 左の壁の表面
 
 const Shell: React.FC<{ floor: string; wall: string; wall2?: string; line?: string }> = ({ floor, wall, wall2, line }) => (
   <group>
-    <Box p={[0, -0.05, 2]} s={[16, 0.1, 12]} c={floor} />
+    <Box p={[5.5, -0.05, 6.5]} s={[21, 0.1, 20]} c={floor} />
     {line
       ? Array.from({ length: 9 }).map((_, i) => <Box key={i} p={[X0 + 0.5 + i * 1.0, 0.002, 0]} s={[0.02, 0.004, 7.0]} c={line} />)
       : null}
-    <Box p={[1.5, WALL_H / 2, Z0]} s={[13, WALL_H, 0.12]} c={wall} />
-    <Box p={[X0, WALL_H / 2, 2.5]} s={[0.12, WALL_H, 12.2]} c={wall2 ?? wall} />
+    <Box p={[5.5, WALL_H / 2, Z0]} s={[21, WALL_H, 0.12]} c={wall} />
+    <Box p={[X0, WALL_H / 2, 6.5]} s={[0.12, WALL_H, 20.2]} c={wall2 ?? wall} />
     {/* 幅木 */}
     <Box p={[0, 0.06, BACK + 0.01]} s={[9.4, 0.12, 0.03]} c="#FFFFFF" />
     <Box p={[LEFT + 0.01, 0.06, 0]} s={[0.03, 0.12, 7.0]} c="#FFFFFF" />
@@ -29,7 +29,7 @@ const Shell: React.FC<{ floor: string; wall: string; wall2?: string; line?: stri
 
 const R_LEFT = Math.PI / 2; // 左の壁に付けるものの向き
 
-const Room: React.FC = () => (
+const Room: React.FC<{ clock: number }> = ({ clock }) => (
   <group>
     <Shell floor="#C79A6B" wall="#F1E6D2" wall2="#E8DAC2" line="#B98D60" />
     <Window p={[-1.2, 1.65, BACK + 0.03]} w={1.8} h={1.3} />
@@ -40,7 +40,7 @@ const Room: React.FC = () => (
     <LowTable p={[-0.9, 0, -1.3]} />
     <TV p={[LEFT + 0.35, 0, 1.4]} r={R_LEFT} />
     <Plant p={[0.8, 0, BACK + 0.35]} />
-    <WallClock p={[1.0, 2.3, BACK + 0.04]} />
+    <WallClock p={[1.0, 2.3, BACK + 0.04]} minutes={clock} />
     <Door p={[LEFT + 0.04, 0, -2.4]} r={R_LEFT} />
   </group>
 );
@@ -54,7 +54,7 @@ const OfficeDesk: React.FC<{ p: [number, number, number]; r?: number }> = ({ p, 
   </group>
 );
 
-const Office: React.FC = () => (
+const Office: React.FC<{ clock: number }> = ({ clock }) => (
   <group>
     <Shell floor="#8E98A8" wall="#EEF1F5" wall2="#E3E8EF" />
     {[-2.8, -0.6, 1.6, 3.6].map((x) => (
@@ -67,7 +67,7 @@ const Office: React.FC = () => (
     <OfficeDesk p={[3.6, 0, -2.4]} />
     <Plant p={[0.3, 0, BACK + 0.35]} />
     <Shelf p={[LEFT + 0.25, 0, 2.2]} r={R_LEFT} w={1.2} h={1.4} />
-    <WallClock p={[0.3, 2.55, BACK + 0.04]} />
+    <WallClock p={[0.3, 2.55, BACK + 0.04]} minutes={clock} />
   </group>
 );
 
@@ -78,7 +78,7 @@ const StudentDesk: React.FC<{ p: [number, number, number] }> = ({ p }) => (
   </group>
 );
 
-const Classroom: React.FC = () => (
+const Classroom: React.FC<{ clock: number }> = ({ clock }) => (
   <group>
     <Shell floor="#B88F64" wall="#F3EEDF" wall2="#E9E2CE" line="#A57E57" />
     <Board p={[0.2, 1.55, BACK + 0.03]} w={3.8} h={1.3} />
@@ -88,21 +88,24 @@ const Classroom: React.FC = () => (
       <Window key={z} p={[LEFT + 0.03, 1.7, z]} r={R_LEFT} w={1.2} h={1.4} />
     ))}
     {[-3.4, -2.4, 2.6, 3.6].flatMap((x) => [-1.4, -0.3, 0.8].map((z) => <StudentDesk key={`${x}${z}`} p={[x, 0, z]} />))}
-    <WallClock p={[3.2, 2.4, BACK + 0.04]} />
+    <WallClock p={[3.2, 2.4, BACK + 0.04]} minutes={clock} />
     <Door p={[3.6, 0, BACK + 0.04]} />
   </group>
 );
 
-export const SetScene: React.FC<{ name: SetName }> = ({ name }) => {
+/** clock：壁の時計の時刻（0時からの分） */
+export const SetScene: React.FC<{ name: SetName; clock?: number }> = ({ name, clock = 600 }) => {
   switch (name) {
     case "room":
-      return <Room />;
+      return <Room clock={clock} />;
     case "office":
-      return <Office />;
+      return <Office clock={clock} />;
     case "classroom":
-      return <Classroom />;
+      return <Classroom clock={clock} />;
   }
 };
+
+export const SET_NAMES = Object.keys(SET_LABELS) as SetName[];
 
 /** セットごとの背景（窓の外・画面の外）の色 */
 export const SET_BG: Record<SetName, string> = { room: "#2B2F3A", office: "#2A3140", classroom: "#2E2A26" };

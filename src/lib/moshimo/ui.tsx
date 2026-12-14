@@ -233,7 +233,7 @@ export const Stamp: React.FC<{ text: string; local: number }> = ({ text, local }
           padding: "10px 40px 18px",
           fontFamily,
           fontWeight: 900,
-          fontSize: 120,
+          fontSize: Math.min(120, Math.floor(680 / Math.max(1, [...text].length))),
           color: C.stamp,
           background: "rgba(255,255,255,0.9)",
           whiteSpace: "nowrap",

@@ -37,6 +37,7 @@
 1. `open`（冒頭・約3秒）：大きなタイトル＋「あなた」の状況を1行で。最初の2秒で続きが気になるように。
 2. `story`（展開・何回でも）：ナレーション（字幕）、登場人物のセリフ（`line`・ふつうの吹き出し）、心の声（`thought`・雲形の吹き出し）のどれか。1場面につき1つが基本。セリフと心の声を同じ場面に入れて「表と裏のずれ」を見せるのはよい。
    - `time` を付けると「19時」「1週間後」のように時間を飛ばせる（画面が暗転して大きく表示される）。
+   - `clock` に「7:30」のように書くと、壁の時計の針がその時刻になる（書かなければ前の場面のまま）。
 3. `choice`（選択・1回）：「あなた」が迫られる A／B のカードを出す場面。ナレーションを1つ付けてよい。
 4. `stamp`（オチ）：皮肉な結末を、ハンコのように短い言葉で押す（例：「全員、損した」）。10文字以内。
 5. `ask`（締め）：「あなたならどうする？」＋A／B。この場面のあと冒頭に戻ってループするので、冒頭とつながる終わり方が望ましい。
@@ -52,8 +53,8 @@
 - 髪型（`hair`）：short／sidepart／spiky／buzz／bald／bob／long／ponytail／twintails／bun
 - 服（`top`）：tshirt／longsleeve／suit／hoodie／cardigan／dress／apron　下（`bottom`）：pants／shorts／skirt
 - 小物：glasses（めがね）／mustache（ひげ）／cap（帽子）
-- 表情（`face`）：normal／happy／angry／sad／surprised／sly（ずるい顔）／worried（困る）
-- 動作（`do`）：idle（立つ）／walk／run／talk／wave（手を振る）／point（指さす）／nod（うなずく）／shake（首を振る）／cheer（喜ぶ）／bow（おじぎ）／think（考える）／crossarms（腕を組む）／shrug（肩をすくめる）／give（手渡す）／phone（スマホを見る）／angry（怒って足ぶみ）／sad（落ち込む）／surprised（驚く）／jump／sit（座る）
+- 表情（`face`）：normal／happy／angry／sad／surprised／sly（ずるい顔）／worried（困る）／smile（作り笑い：目と口は笑っているが、まゆが困っている）／sleepy（眠い）
+- 動作（`do`）：idle（立つ）／walk／run／talk／wave（手を振る）／point（指さす）／nod（うなずく）／shake（首を振る）／cheer（喜ぶ）／bow（おじぎ）／think（考える）／crossarms（腕を組む）／shrug（肩をすくめる）／give（手渡す）／phone（スマホを見る）／angry（怒って足ぶみ）／sad（落ち込む）／surprised（驚く）／jump／sit（座る）／yawn（あくび）／sigh（ため息・肩が落ちる）
 - カメラ（`shot`）：`{"type":"wide"}`（全体）／`{"type":"two","a":"人物1","b":"人物2"}`／`{"type":"group","who":[...]}`／`{"type":"close","who":"人物"}`（1人に寄る）／`{"type":"over","from":"手前の人","to":"奥の人"}`（肩ごし）
 - 立ち位置 `at` / `to` は `[x, z]`。床の中央付近（x：-2〜2、z：-1〜2）を使う。z が大きいほど手前（カメラ側）。正確でなくてよい（あとで調整する）。
 - 上にない動作・小物・演出（例：パソコンを打つ、あくび、時計の針が進む、窓の外が暗くなる）が必要なら、使ってよいが、必ず `newAssets` に書き出すこと。

@@ -1,0 +1,400 @@
+{
+  "mechanism": {
+    "players": "部署の4人（あなた・佐藤・田中・部長）",
+    "actions": {
+      "A": "本音どおり朝活を断る",
+      "B": "周りに合わせて笑顔で参加する"
+    },
+    "incentive": "周りが笑顔で毎朝来ているのを見て「嫌なのは自分だけ」と思い込む。自分だけ断ると浮くのが怖い",
+    "outcome": "全員が笑顔で参加し続け、言い出した部長まで含めて誰も望んでいない朝活が毎日続く"
+  },
+  "title": "もしも【朝活】が\n全員イヤだったら？",
+  "titleAlternatives": [
+    "もしも【自由参加】が\n誰も自由じゃなかったら？",
+    "もしも【全員の笑顔】が\nウソだったら？"
+  ],
+  "situation": "部長が始めた「自由参加」の朝7時半の朝活。",
+  "choices": {
+    "A": "正直に断る",
+    "B": "笑顔で参加する"
+  },
+  "stamp": "誰も望まない朝活",
+  "ask": "あなたならどうする？",
+  "set": "office",
+  "cast": {
+    "you": {
+      "name": "あなた",
+      "body": "man",
+      "look": {
+        "hair": "short",
+        "top": "suit",
+        "topColor": "#2E3A55"
+      },
+      "at": [
+        -1.0,
+        1.0
+      ],
+      "facing": 0.25
+    },
+    "sato": {
+      "name": "佐藤",
+      "body": "woman",
+      "look": {},
+      "at": [
+        -0.25,
+        1.2
+      ],
+      "facing": 0.15
+    },
+    "tanaka": {
+      "name": "田中",
+      "body": "man",
+      "look": {
+        "hair": "spiky",
+        "top": "suit",
+        "topColor": "#4A4A4A",
+        "bottomColor": "#4A4A4A"
+      },
+      "at": [
+        0.5,
+        1.0
+      ],
+      "facing": 0
+    },
+    "boss": {
+      "name": "部長",
+      "body": "man",
+      "look": {
+        "hair": "sidepart",
+        "top": "suit",
+        "topColor": "#1F1F1F",
+        "bottomColor": "#1F1F1F",
+        "glasses": true,
+        "mustache": true
+      },
+      "at": [
+        1.5,
+        0.2
+      ],
+      "facing": -0.6
+    }
+  },
+  "beats": [
+    {
+      "kind": "open",
+      "clock": "7:30",
+      "narration": "朝7時半。今日も全員いる。",
+      "shot": {
+        "type": "wide"
+      },
+      "acts": {
+        "you": {
+          "face": "smile"
+        },
+        "sato": {
+          "face": "smile"
+        },
+        "tanaka": {
+          "face": "smile"
+        },
+        "boss": {
+          "face": "smile",
+          "do": "cheer"
+        }
+      }
+    },
+    {
+      "narration": "誰も来たくないのに。",
+      "shot": {
+        "type": "close",
+        "who": "you"
+      },
+      "acts": {
+        "you": {
+          "face": "worried",
+          "do": "sigh"
+        }
+      }
+    },
+    {
+      "time": "3か月前",
+      "clock": "17:30",
+      "line": {
+        "who": "boss",
+        "text": "明日から朝活しよう！"
+      },
+      "shot": {
+        "type": "close",
+        "who": "boss"
+      },
+      "acts": {
+        "boss": {
+          "face": "happy",
+          "do": "cheer"
+        },
+        "you": {
+          "face": "normal"
+        },
+        "sato": {
+          "face": "normal"
+        },
+        "tanaka": {
+          "face": "normal"
+        }
+      }
+    },
+    {
+      "line": {
+        "who": "boss",
+        "text": "もちろん自由参加だ"
+      },
+      "acts": {
+        "boss": {
+          "face": "normal"
+        }
+      }
+    },
+    {
+      "thought": {
+        "who": "you",
+        "text": "絶対行きたくない…"
+      },
+      "shot": {
+        "type": "close",
+        "who": "you"
+      },
+      "acts": {
+        "you": {
+          "do": "think",
+          "face": "worried"
+        }
+      }
+    },
+    {
+      "narration": "でも翌朝、全員来ていた。",
+      "clock": "7:30",
+      "shot": {
+        "type": "wide"
+      },
+      "acts": {
+        "you": {
+          "face": "surprised",
+          "do": "surprised"
+        },
+        "sato": {
+          "face": "smile"
+        },
+        "tanaka": {
+          "face": "smile"
+        },
+        "boss": {
+          "face": "happy"
+        }
+      }
+    },
+    {
+      "line": {
+        "who": "sato",
+        "text": "朝活、最高ですね！"
+      },
+      "thought": {
+        "who": "sato",
+        "text": "眠い…帰りたい"
+      },
+      "shot": {
+        "type": "close",
+        "who": "sato"
+      },
+      "acts": {
+        "sato": {
+          "face": "smile"
+        }
+      }
+    },
+    {
+      "line": {
+        "who": "tanaka",
+        "text": "毎日来ます！"
+      },
+      "thought": {
+        "who": "tanaka",
+        "text": "みんな好きなんだな"
+      },
+      "shot": {
+        "type": "close",
+        "who": "tanaka"
+      },
+      "acts": {
+        "tanaka": {
+          "face": "smile",
+          "do": "nod"
+        }
+      }
+    },
+    {
+      "thought": {
+        "who": "you",
+        "text": "嫌なのは自分だけか…"
+      },
+      "shot": {
+        "type": "close",
+        "who": "you"
+      },
+      "acts": {
+        "you": {
+          "do": "sigh",
+          "face": "worried"
+        }
+      }
+    },
+    {
+      "kind": "choice",
+      "narration": "あなたなら、どうする？",
+      "shot": {
+        "type": "two",
+        "a": "you",
+        "b": "sato"
+      },
+      "acts": {
+        "you": {
+          "do": "think",
+          "face": "worried"
+        }
+      }
+    },
+    {
+      "line": {
+        "who": "you",
+        "text": "…僕も楽しいです！"
+      },
+      "shot": {
+        "type": "close",
+        "who": "you"
+      },
+      "acts": {
+        "you": {
+          "face": "smile"
+        }
+      }
+    },
+    {
+      "time": "3か月後",
+      "narration": "朝活は毎日続いている。",
+      "shot": {
+        "type": "wide"
+      },
+      "acts": {
+        "you": {
+          "face": "smile"
+        },
+        "sato": {
+          "face": "sleepy",
+          "do": "yawn"
+        },
+        "tanaka": {
+          "face": "sleepy"
+        },
+        "boss": {
+          "face": "smile"
+        }
+      }
+    },
+    {
+      "narration": "誰も「やめよう」と言わない。",
+      "acts": {
+        "sato": {
+          "face": "smile"
+        },
+        "tanaka": {
+          "face": "smile"
+        }
+      }
+    },
+    {
+      "line": {
+        "who": "boss",
+        "text": "明日も7時半な！"
+      },
+      "thought": {
+        "who": "boss",
+        "text": "本当はやめたい…"
+      },
+      "shot": {
+        "type": "close",
+        "who": "boss"
+      },
+      "acts": {
+        "boss": {
+          "face": "smile"
+        }
+      }
+    },
+    {
+      "thought": {
+        "who": "boss",
+        "text": "でも皆、楽しそうだし"
+      },
+      "acts": {
+        "boss": {
+          "do": "think",
+          "face": "worried"
+        }
+      }
+    },
+    {
+      "narration": "全員が、同じことを思っていた。",
+      "shot": {
+        "type": "wide"
+      },
+      "acts": {
+        "you": {
+          "do": "sigh",
+          "face": "worried"
+        },
+        "sato": {
+          "do": "sigh",
+          "face": "worried"
+        },
+        "tanaka": {
+          "do": "sigh",
+          "face": "worried"
+        },
+        "boss": {
+          "do": "sigh",
+          "face": "worried"
+        }
+      }
+    },
+    {
+      "kind": "stamp",
+      "acts": {
+        "you": {
+          "face": "smile",
+          "do": "idle"
+        },
+        "sato": {
+          "face": "smile",
+          "do": "idle"
+        },
+        "tanaka": {
+          "face": "smile",
+          "do": "idle"
+        },
+        "boss": {
+          "face": "smile",
+          "do": "idle"
+        }
+      }
+    },
+    {
+      "kind": "ask",
+      "shot": {
+        "type": "wide"
+      }
+    }
+  ],
+  "description": "部長が始めた「自由参加」の朝活。\n行きたくないあなたが翌朝出社すると、なぜか全員そろっていた。\nみんなの笑顔の裏で、本当は何が起きていたのか——。\nあなたなら、朝活に行きますか？\nこの物語はフィクションです。",
+  "pinnedComment": "これは「多元的無知」と呼ばれる現象です。全員が心の中では嫌なのに、周りの笑顔を見て「嫌なのは自分だけ」と思い込み、全員が周りに合わせてしまいます。その結果、言い出した本人も含めて誰も望まないことが続くのです。\nあなたならどうする？ A正直に断る／B笑顔で参加する",
+  "thumbnailText": "全員イヤなのに全員参加",
+  "estimatedSeconds": 55
+}

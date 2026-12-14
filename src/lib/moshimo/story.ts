@@ -31,6 +31,7 @@ export type Beat = {
   line?: { who: string; text: string }; // セリフ（吹き出し）
   thought?: { who: string; text: string }; // 心の声（雲形の吹き出し。口は動かない）
   time?: string; // 「1週間後」など。beat の最初に大きく出す
+  clock?: string; // 壁の時計の時刻「7:30」（書かなければ前の beat のまま）
   shot?: Shot; // カメラ（書かなければ前の beat のまま。最初は全体）
   acts?: Record<string, Act>;
   seconds?: number; // 長さを手で決める（書かなければ文字数から見積もる）
@@ -73,6 +74,19 @@ export const timeBeats = (s: Story): Timed[] => {
     t += dur;
     return r;
   });
+};
+
+/** "7:30" → 450（0時からの分） */
+export const parseClock = (c: string) => {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(c.trim());
+  if (!m) throw new Error(`clock: "${c}" は「7:30」の形で書いてください`);
+  return Number(m[1]) * 60 + Number(m[2]);
+};
+
+/** その beat での時計の時刻（前の beat から引き継ぐ） */
+export const clockAt = (beats: Timed[], index: number) => {
+  for (let i = index; i >= 0; i--) if (beats[i].clock) return parseClock(beats[i].clock!);
+  return 600;
 };
 
 export const storyDuration = (s: Story) => timeBeats(s).reduce((sum, b) => sum + b.dur, 0);
@@ -201,7 +215,8 @@ export const spotsAt = (s: Story, beats: Timed[], index: number): Record<string,
     const st = starts[index][k];
     const to = b.acts?.[k]?.to;
     const body = BODIES[a.look.body];
-    out[k] = { x: to ? to[0] : st.x, z: to ? to[1] : st.z, head: heightOf(body) - body.head / 2 };
+    const hidden = b.acts?.[k]?.hide ?? st.hide;
+    out[k] = { x: to ? to[0] : st.x, z: to ? to[1] : st.z, head: heightOf(body) - body.head / 2, hidden };
   }
   return out;
 };
