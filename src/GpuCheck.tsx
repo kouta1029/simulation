@@ -3,9 +3,10 @@ import { AbsoluteFill } from "remotion";
 import { fontFamily } from "./fonts";
 
 // 書き出し環境の WebGL が GPU を使っているかを確かめる画面（Colab などで使う）
-// 書き出しログにも「[GPU] ...」として出す
+// 左上の四角の色でも判定できる：緑 = GPU、赤 = CPU（ノートブックが自動で読む）
 export const GpuCheck: React.FC = () => {
   const [info, setInfo] = useState("確認中");
+  const [soft, setSoft] = useState<boolean | null>(null);
   useLayoutEffect(() => {
     const gl = document.createElement("canvas").getContext("webgl2");
     if (!gl) {
@@ -20,6 +21,7 @@ export const GpuCheck: React.FC = () => {
     const soft = /swiftshader|llvmpipe|software/i.test(String(renderer));
     const text = `${soft ? "CPU（ソフトウェア）" : "GPU"}: ${renderer}`;
     setInfo(text);
+    setSoft(soft);
     console.log(`[GPU] ${text}`);
   }, []);
   return (
@@ -33,6 +35,7 @@ export const GpuCheck: React.FC = () => {
         justifyContent: "center",
       }}
     >
+      <div style={{ position: "absolute", left: 0, top: 0, width: 40, height: 40, background: soft === null ? "#000000" : soft ? "#FF0000" : "#00FF00" }} />
       {info}
     </AbsoluteFill>
   );
