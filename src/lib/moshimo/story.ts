@@ -183,7 +183,7 @@ export const actorsAt = (s: Story, beats: Timed[], frame: number): ActorFrame[] 
       const prevB = beats[b.index - 1];
       pose = blendPose(actionPose(prevAction, local + prevB.dur), pose, ease(local / 8));
     }
-    if (talking && action !== "talk") pose = { ...pose, mouth: Math.max(0, Math.sin(local * 0.9)) };
+    if (talking && action !== "talk") pose = { ...pose, mouth: Math.max(0, Math.sin(local * 0.6)) };
     if (!talking && action === "talk") pose = { ...pose, mouth: 0 };
     const body = BODIES[actor.look.body];
     return {

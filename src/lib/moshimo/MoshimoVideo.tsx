@@ -4,16 +4,40 @@ import React from "react";
 import { Audio } from "@remotion/media";
 import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
-import { AbsoluteFill, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
+import {
+  AbsoluteFill,
+  interpolate,
+  Sequence,
+  staticFile,
+  useCurrentFrame,
+} from "remotion";
 import * as THREE from "three";
 import { ease } from "../people/actions";
 import { BODIES } from "../people/bodies";
 import { Person } from "../people/Person";
 import { SET_BG, SetScene } from "../sets";
 import { Cam, mixCam, project, pushIn, Shot, shotCam } from "./camera";
-import { actorsAt, beatAt, clockAt, spotsAt, Story, storyDuration, Timed, timeBeats } from "./story";
+import {
+  actorsAt,
+  beatAt,
+  clockAt,
+  spotsAt,
+  Story,
+  storyDuration,
+  Timed,
+  timeBeats,
+} from "./story";
 import { H, W } from "./theme";
-import { AskCard, Bubble, Caption, ChoiceCards, Stamp, Situation, TimeJump, TitleBar } from "./ui";
+import {
+  AskCard,
+  Bubble,
+  Caption,
+  ChoiceCards,
+  Stamp,
+  Situation,
+  TimeJump,
+  TitleBar,
+} from "./ui";
 
 const MOVE = 14; // ショットが変わるときのカメラ移動 [フレーム]
 const LOOP = 18; // 最後に冒頭の画面へ戻る [フレーム]
@@ -28,29 +52,52 @@ const CameraRig: React.FC<{ cam: Cam }> = ({ cam }) => {
 };
 
 /** beat ごとのカメラ（ショットは書かなければ前の beat のまま） */
+/** beat ごとのカメラとショット（ショットは書かなければ前の beat のまま） */
 const beatCams = (story: Story, beats: Timed[]) => {
   let shot: Shot = { type: "wide" };
   return beats.map((b) => {
     shot = b.shot ?? shot;
-    return shotCam(shot, spotsAt(story, beats, b.index));
+    return { cam: shotCam(shot, spotsAt(story, beats, b.index)), shot };
   });
+};
+type BeatCam = ReturnType<typeof beatCams>[number];
+
+const TIGHT = ["close", "over"];
+/**
+ * 前の画からカメラを動かさずに切り替える（カット）か。
+ * 寄りの画（1人に寄る・肩ごし）が絡んで、見る相手が変わるときはカット。
+ * 寄ったまま横に流すと、間の人物が一瞬で横切ってちらついて見えるため。
+ */
+const isCut = (prev: BeatCam, cur: BeatCam) => {
+  if (!TIGHT.includes(prev.shot.type) && !TIGHT.includes(cur.shot.type))
+    return false;
+  const [a, b] = [prev.cam.target, cur.cam.target];
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > 0.4;
 };
 
 const DRIFT = 0.05; // beat の間にゆっくり寄る量
-const camAt = (beats: Timed[], cams: Cam[], frame: number, total: number): Cam => {
+const camAt = (
+  beats: Timed[],
+  bc: BeatCam[],
+  frame: number,
+  total: number,
+): Cam => {
   const b = beatAt(beats, frame);
   const local = frame - b.start;
+  const cams = bc.map((x) => x.cam);
   const start0 = pushIn(cams[0], -0.35);
-  const drift = (i: number, l: number) => pushIn(cams[i], DRIFT * Math.min(1, l / beats[i].dur));
+  const drift = (i: number, l: number) =>
+    pushIn(cams[i], DRIFT * Math.min(1, l / beats[i].dur));
   let cam: Cam;
   if (b.index === 0) {
     cam = mixCam(start0, cams[0], ease(local / b.dur)); // 冒頭：遠くから寄る
   } else {
     cam = drift(b.index, local);
-    const prevEnd = b.index === 1 ? cams[0] : drift(b.index - 1, beats[b.index - 1].dur);
+    const prevEnd =
+      b.index === 1 ? cams[0] : drift(b.index - 1, beats[b.index - 1].dur);
     if (b.time) {
       if (local < 8) cam = prevEnd; // 暗転のあいだに切り替える
-    } else if (local < MOVE) {
+    } else if (local < MOVE && !isCut(bc[b.index - 1], bc[b.index])) {
       cam = mixCam(prevEnd, cam, ease(local / MOVE));
     }
   }
@@ -85,8 +132,19 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
     const top = a.head + BODIES[a.look.body].head / 2 + 0.12;
     const p = project(cam, [a.pos[0], top, a.pos[2]], W, H);
     // 同じ人の心の声があるときは、心の声を上・セリフをその下に並べる
-    const below = b.thought?.who === b.line.who ? Math.max(p.y - 70, 288 + 300) + 185 : 0;
-    bubble = <Bubble x={p.x} y={p.y} name={story.cast[a.key].name} text={b.line.text} local={local - (b.time ? 30 : 0)} you={story.cast[a.key].name === "あなた"} minBottom={below} />;
+    const below =
+      b.thought?.who === b.line.who ? Math.max(p.y - 70, 288 + 300) + 185 : 0;
+    bubble = (
+      <Bubble
+        x={p.x}
+        y={p.y}
+        name={story.cast[a.key].name}
+        text={b.line.text}
+        local={local - (b.time ? 30 : 0)}
+        you={story.cast[a.key].name === "あなた"}
+        minBottom={below}
+      />
+    );
   }
   // 心の声：同じ人のセリフがあればその上に重ね、少し遅れて出す
   let thought: React.ReactNode = null;
@@ -111,57 +169,130 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
 
   return (
     <AbsoluteFill style={{ background: SET_BG[story.set] }}>
-      <ThreeCanvas width={W} height={H} camera={{ position: cam.pos, fov: cam.fov, near: 0.1, far: 200 }} gl={{ preserveDrawingBuffer: true, antialias: true }}>
-        <CameraRig cam={cam} />
-        <ambientLight intensity={1.5} />
-        <directionalLight position={[4, 8, 6]} intensity={2.0} />
-        <directionalLight position={[-5, 4, -2]} intensity={0.5} />
-        <SetScene name={story.set} clock={clockAt(beats, b.time && local < 8 ? Math.max(0, b.index - 1) : b.index)} />
-        {actors
-          .filter((a) => !a.hide)
-          .map((a, i) => (
-            <Person key={a.key} look={a.look} pose={a.pose} expression={a.face} position={a.pos} facing={a.facing} frame={frame} seed={i * 13 + 5} />
-          ))}
-      </ThreeCanvas>
-
-      {b.kind !== "stamp" && b.kind !== "ask" ? <TitleBar title={story.title} big={big} /> : null}
-      {b.kind === "ask" ? <TitleBar title={story.title} big={regrow} /> : null}
-      <Situation text={story.situation} opacity={situation} titleLines={titleLines} />
-      {bubble}
-      {thought}
-      {b.narration && b.kind !== "ask" ? <Caption text={b.narration} local={local - textStart} /> : null}
-      {b.kind === "choice" ? <ChoiceCards A={story.choices.A} B={story.choices.B} local={local} /> : null}
-      {b.time ? <TimeJump text={b.time} local={local} /> : null}
-      {b.kind === "stamp" ? <Stamp text={story.stamp} local={local} /> : null}
-      {b.kind === "ask" ? <AskCard ask={story.ask} A={story.choices.A} B={story.choices.B} local={local} fadeOut={regrow} /> : null}
-
+      {/* 3Dの層（いちばん下） */}
+      <AbsoluteFill style={{ zIndex: 0 }}>
+        <ThreeCanvas
+          width={W}
+          height={H}
+          camera={{ position: cam.pos, fov: cam.fov, near: 0.1, far: 200 }}
+          gl={{ preserveDrawingBuffer: true, antialias: true }}
+        >
+          <CameraRig cam={cam} />
+          <ambientLight intensity={1.5} />
+          <directionalLight position={[4, 8, 6]} intensity={2.0} />
+          <directionalLight position={[-5, 4, -2]} intensity={0.5} />
+          <SetScene
+            name={story.set}
+            clock={clockAt(
+              beats,
+              b.time && local < 8 ? Math.max(0, b.index - 1) : b.index,
+            )}
+          />
+          {actors
+            .filter((a) => !a.hide)
+            .map((a, i) => (
+              <Person
+                key={a.key}
+                look={a.look}
+                pose={a.pose}
+                expression={a.face}
+                position={a.pos}
+                facing={a.facing}
+                frame={frame}
+                seed={i * 13 + 5}
+              />
+            ))}
+        </ThreeCanvas>
+      </AbsoluteFill>
+      {/* 文字の層（必ず3Dより上。並列で書き出すと3Dが上に重なることがあったため、層を分けて zIndex を付ける） */}
+      <AbsoluteFill style={{ zIndex: 10 }}>
+        {b.kind !== "stamp" && b.kind !== "ask" ? (
+          <TitleBar title={story.title} big={big} />
+        ) : null}
+        {b.kind === "ask" ? (
+          <TitleBar title={story.title} big={regrow} />
+        ) : null}
+        <Situation
+          text={story.situation}
+          opacity={situation}
+          titleLines={titleLines}
+        />
+        {bubble}
+        {thought}
+        {b.narration && b.kind !== "ask" ? (
+          <Caption text={b.narration} local={local - textStart} />
+        ) : null}
+        {b.kind === "choice" ? (
+          <ChoiceCards A={story.choices.A} B={story.choices.B} local={local} />
+        ) : null}
+        {b.time ? <TimeJump text={b.time} local={local} /> : null}
+        {b.kind === "stamp" ? <Stamp text={story.stamp} local={local} /> : null}
+        {b.kind === "ask" ? (
+          <AskCard
+            ask={story.ask}
+            A={story.choices.A}
+            B={story.choices.B}
+            local={local}
+            fadeOut={regrow}
+          />
+        ) : null}
+      </AbsoluteFill>
       {/* 音：BGM（ループ）と効果音。声はあとで追加 */}
       <Audio
         src={staticFile("audio/moshimo/bgm.wav")}
         loop
-        volume={(f) => 0.22 * interpolate(f, [0, 6, total - 12, total], [0.7, 1, 1, 0.7], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
+        volume={(f) =>
+          0.22 *
+          interpolate(f, [0, 6, total - 12, total], [0.7, 1, 1, 0.7], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          })
+        }
       />
       {beats.map((x) => (
         <React.Fragment key={x.index}>
           {x.time ? (
             <Sequence from={x.start} durationInFrames={30} layout="none">
-              <Audio src={staticFile("audio/moshimo/swoosh.wav")} volume={0.5} />
+              <Audio
+                src={staticFile("audio/moshimo/swoosh.wav")}
+                volume={0.5}
+              />
             </Sequence>
           ) : null}
           {x.line ? (
-            <Sequence from={x.start + (x.time ? 30 : 0)} durationInFrames={15} layout="none">
+            <Sequence
+              from={x.start + (x.time ? 30 : 0)}
+              durationInFrames={15}
+              layout="none"
+            >
               <Audio src={staticFile("audio/moshimo/pop.wav")} volume={0.35} />
             </Sequence>
           ) : null}
           {x.thought ? (
-            <Sequence from={x.start + (x.time ? 30 : 0) + (x.line ? 14 : 0)} durationInFrames={15} layout="none">
-              <Audio src={staticFile("audio/moshimo/pop.wav")} volume={0.2} playbackRate={0.8} />
+            <Sequence
+              from={x.start + (x.time ? 30 : 0) + (x.line ? 14 : 0)}
+              durationInFrames={15}
+              layout="none"
+            >
+              <Audio
+                src={staticFile("audio/moshimo/pop.wav")}
+                volume={0.2}
+                playbackRate={0.8}
+              />
             </Sequence>
           ) : null}
           {x.kind === "choice" || x.kind === "ask"
             ? [4, 14].map((d) => (
-                <Sequence key={d} from={x.start + d + (x.kind === "ask" ? 6 : 0)} durationInFrames={10} layout="none">
-                  <Audio src={staticFile("audio/moshimo/tick.wav")} volume={0.45} />
+                <Sequence
+                  key={d}
+                  from={x.start + d + (x.kind === "ask" ? 6 : 0)}
+                  durationInFrames={10}
+                  layout="none"
+                >
+                  <Audio
+                    src={staticFile("audio/moshimo/tick.wav")}
+                    volume={0.45}
+                  />
                 </Sequence>
               ))
             : null}

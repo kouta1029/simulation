@@ -102,7 +102,7 @@ export const actionPose = (a: Action, t: number): Pose => {
     }
     case "talk": {
       const g = S(t * 0.18);
-      return pose({ lift: breath, armR: [-0.5 - g * 0.25, 0, 0.25], armL: [-0.15 + g * 0.1, 0, 0.1], head: [S(t * 0.25) * 0.05, S(t * 0.07) * 0.12, 0], mouth: Math.max(0, S(t * 0.9)) });
+      return pose({ lift: breath, armR: [-0.5 - g * 0.25, 0, 0.25], armL: [-0.15 + g * 0.1, 0, 0.1], head: [S(t * 0.25) * 0.05, S(t * 0.07) * 0.12, 0], mouth: Math.max(0, S(t * 0.6)) });
     }
     case "wave":
       return pose({ lift: breath, armR: [0, 0, 2.6 + S(t * 0.45) * 0.3], head: [0, 0, S(t * 0.45) * 0.06], mouth: 0.4 });
@@ -113,7 +113,7 @@ export const actionPose = (a: Action, t: number): Pose => {
     case "shake":
       return pose({ lift: breath, head: [0, S(t * 0.55) * 0.45, 0] });
     case "cheer": {
-      const b = Math.abs(S(t * 0.4));
+      const b = 0.5 - 0.5 * Math.cos(t * 0.4); // 1秒に約2回、なめらかにはねる（速い・カクッとした動きはちらついて見える）
       return pose({ lift: b * 0.1, armL: [-0.3, 0, 2.7 + b * 0.2], armR: [-0.3, 0, 2.7 + b * 0.2], head: [-0.15, 0, 0], mouth: 0.8 });
     }
     case "bow": {
@@ -133,7 +133,7 @@ export const actionPose = (a: Action, t: number): Pose => {
     case "phone":
       return pose({ lift: breath, armR: [-1.35, 0, -0.45], armL: [-1.2, 0, -0.35], head: [0.4, 0, 0] });
     case "angry": {
-      const s = S(t * 0.7);
+      const s = S(t * 0.5);
       return pose({ lift: Math.max(0, s) * 0.03, legL: [Math.max(0, s) * -0.4, 0, 0], legR: [Math.max(0, -s) * -0.4, 0, 0], armL: [0.2, 0, 0.35 + Math.abs(s) * 0.15], armR: [0.2, 0, 0.35 + Math.abs(s) * 0.15], torso: [0.1, 0, 0], head: [0.1, 0, S(t * 1.5) * 0.04], mouth: 0.5 });
     }
     case "sad":

@@ -11,3 +11,5 @@ Config.setRspack(true);
 Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
 Config.setDefaultPremountInSeconds(2);
+// 3D（WebGL）を並列で書き出すと、文字が消えたり画面が崩れたりするコマが出たため、1枚ずつ書き出す
+Config.setConcurrency(1);

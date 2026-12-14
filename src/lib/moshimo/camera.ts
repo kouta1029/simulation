@@ -60,7 +60,7 @@ export const shotCam = (shot: Shot, spots: Record<string, Spot>): Cam => {
     }
     case "close": {
       const p = get(shot.who);
-      const t: Vec3 = [p.x, p.head - 0.15, p.z];
+      const t: Vec3 = [p.x, p.head + 0.1, p.z]; // 頭をやや下に置き、上に吹き出しの場所を空ける
       return { pos: at(t, distFor(1.5, 34), norm([0.2, 0.22, 1])), target: t, fov: 34 };
     }
     case "over": {
