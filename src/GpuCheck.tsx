@@ -3,14 +3,15 @@ import { AbsoluteFill } from "remotion";
 import { fontFamily } from "./fonts";
 
 // 書き出し環境の WebGL が GPU を使っているかを確かめる画面（Colab などで使う）
-// 左上の四角の色でも判定できる：緑 = GPU、赤 = CPU（ノートブックが自動で読む）
+// 左上の四角の色でも判定できる：緑 = GPU、赤 = CPU、青 = WebGL2 なし（ノートブックが自動で読む）
 export const GpuCheck: React.FC = () => {
   const [info, setInfo] = useState("確認中");
-  const [soft, setSoft] = useState<boolean | null>(null);
+  const [soft, setSoft] = useState<boolean | null | undefined>(null);
   useLayoutEffect(() => {
     const gl = document.createElement("canvas").getContext("webgl2");
     if (!gl) {
       setInfo("WebGL2 が使えません");
+      setSoft(undefined);
       console.log("[GPU] WebGL2 unavailable");
       return;
     }
@@ -35,7 +36,7 @@ export const GpuCheck: React.FC = () => {
         justifyContent: "center",
       }}
     >
-      <div style={{ position: "absolute", left: 0, top: 0, width: 40, height: 40, background: soft === null ? "#000000" : soft ? "#FF0000" : "#00FF00" }} />
+      <div style={{ position: "absolute", left: 0, top: 0, width: 40, height: 40, background: soft === null ? "#000000" : soft === undefined ? "#0000FF" : soft ? "#FF0000" : "#00FF00" }} />
       {info}
     </AbsoluteFill>
   );
