@@ -37,6 +37,20 @@ export type Beat = {
   seconds?: number; // 長さを手で決める（書かなければ文字数から見積もる）
 };
 
+/** 声（scripts/moshimo_voice.py が作る manifest.json） */
+export type VoicePart = {
+  part: "title" | "n" | "l" | "t" | "stamp" | "ask";
+  file: string;
+  sec: number;
+  who: string | null;
+};
+export type VoiceManifest = {
+  voices: Record<string, string>;
+  narrator: string;
+  credits: string[];
+  beats: VoicePart[][];
+};
+
 export type Story = {
   id: string;
   title: string; // 【】で囲んだ部分がキーワードの色になる
@@ -47,34 +61,83 @@ export type Story = {
   set: SetName;
   cast: Record<string, Actor>;
   beats: Beat[];
+  voice?: VoiceManifest; // 声（なければ字幕と吹き出しだけ）
 };
 
 // ---------- 長さ ----------
 
 const CHARS_PER_SEC = 7; // 読み上げの速さの目安（声ができたら音声の長さに置きかえる）
-const MIN_SEC: Record<NonNullable<Beat["kind"]>, number> = { open: 3.0, choice: 3.0, story: 1.6, stamp: 2.4, ask: 3.6 };
+const MIN_SEC: Record<NonNullable<Beat["kind"]>, number> = {
+  open: 3.0,
+  choice: 3.0,
+  story: 1.6,
+  stamp: 2.4,
+  ask: 3.6,
+};
 const TIME_JUMP_SEC = 1.0;
 
-const textOf = (b: Beat) => (b.narration ?? "") + (b.line?.text ?? "") + (b.thought?.text ?? "");
+const textOf = (b: Beat) =>
+  (b.narration ?? "") + (b.line?.text ?? "") + (b.thought?.text ?? "");
 
-export const beatFrames = (b: Beat) => {
+const GAP = 6; // 声と声のあいだ [フレーム]
+const TAIL = 0.6; // 最後の声のあとの余白 [秒]
+
+/** beat の中で、声（と字幕・吹き出し）が始まるフレーム */
+const textStartOf = (b: Beat) =>
+  (b.time ? 30 : 0) +
+  (b.kind === "stamp" ? 5 : b.kind === "open" ? 6 : b.kind === "ask" ? 4 : 0);
+
+export type TimedPart = VoicePart & { at: number; frames: number };
+
+const placeParts = (b: Beat, parts: VoicePart[]): TimedPart[] => {
+  let at = textStartOf(b);
+  return parts.map((p) => {
+    const frames = Math.ceil(p.sec * FPS);
+    const r = { ...p, at, frames };
+    at += frames + GAP;
+    return r;
+  });
+};
+
+export const beatFrames = (b: Beat, parts?: TimedPart[]) => {
   const kind = b.kind ?? "story";
-  const read = textOf(b).replace(/[、。！？!?「」…\s]/g, "").length / CHARS_PER_SEC + 0.6;
-  const sec = b.seconds ?? Math.max(MIN_SEC[kind], read) + (b.time ? TIME_JUMP_SEC : 0);
+  if (b.seconds) return Math.ceil(b.seconds * FPS);
+  if (parts && parts.length > 0) {
+    const last = parts[parts.length - 1];
+    const end = last.at + last.frames + TAIL * FPS;
+    return Math.ceil(Math.max(MIN_SEC[kind] * FPS + textStartOf(b), end));
+  }
+  const read =
+    textOf(b).replace(/[、。！？!?「」…\s]/g, "").length / CHARS_PER_SEC + 0.6;
+  const sec = Math.max(MIN_SEC[kind], read) + (b.time ? TIME_JUMP_SEC : 0);
   return Math.ceil(sec * FPS);
 };
 
-export type Timed = Beat & { start: number; dur: number; index: number };
+export type Timed = Beat & {
+  start: number;
+  dur: number;
+  index: number;
+  parts: TimedPart[];
+};
 
 export const timeBeats = (s: Story): Timed[] => {
+  if (s.voice && s.voice.beats.length !== s.beats.length)
+    throw new Error(
+      `声の数（${s.voice.beats.length}）と場面の数（${s.beats.length}）が違います。声を作り直してください`,
+    );
   let t = 0;
   return s.beats.map((b, index) => {
-    const dur = beatFrames(b);
-    const r = { ...b, start: t, dur, index };
+    const parts = s.voice ? placeParts(b, s.voice.beats[index]) : [];
+    const dur = beatFrames(b, parts);
+    const r = { ...b, start: t, dur, index, parts };
     t += dur;
     return r;
   });
 };
+
+/** beat の中で、その種類の声が始まるフレーム（声がなければ fallback） */
+export const partAt = (b: Timed, part: VoicePart["part"], fallback: number) =>
+  b.parts.find((p) => p.part === part)?.at ?? fallback;
 
 /** "7:30" → 450（0時からの分） */
 export const parseClock = (c: string) => {
@@ -85,11 +148,13 @@ export const parseClock = (c: string) => {
 
 /** その beat での時計の時刻（前の beat から引き継ぐ） */
 export const clockAt = (beats: Timed[], index: number) => {
-  for (let i = index; i >= 0; i--) if (beats[i].clock) return parseClock(beats[i].clock!);
+  for (let i = index; i >= 0; i--)
+    if (beats[i].clock) return parseClock(beats[i].clock!);
   return 600;
 };
 
-export const storyDuration = (s: Story) => timeBeats(s).reduce((sum, b) => sum + b.dur, 0);
+export const storyDuration = (s: Story) =>
+  timeBeats(s).reduce((sum, b) => sum + b.dur, 0);
 
 /** そのフレームが何番目の beat か */
 export const beatAt = (beats: Timed[], frame: number) => {
@@ -100,7 +165,14 @@ export const beatAt = (beats: Timed[], frame: number) => {
 
 // ---------- 人物の状態 ----------
 
-type State = { x: number; z: number; facing: number; action: Action; face: Expression; hide: boolean };
+type State = {
+  x: number;
+  z: number;
+  facing: number;
+  action: Action;
+  face: Expression;
+  hide: boolean;
+};
 
 export type ActorFrame = {
   key: string;
@@ -119,20 +191,33 @@ const WALK_SPEED = 1.3; // [単位/秒]
 /** beat ごとの開始時の状態を順に作る */
 const statesAt = (s: Story, beats: Timed[]) => {
   const first: Record<string, State> = {};
-  for (const [k, a] of Object.entries(s.cast)) first[k] = { x: a.at[0], z: a.at[1], facing: a.facing ?? 0, action: "idle", face: "normal", hide: false };
+  for (const [k, a] of Object.entries(s.cast))
+    first[k] = {
+      x: a.at[0],
+      z: a.at[1],
+      facing: a.facing ?? 0,
+      action: "idle",
+      face: "normal",
+      hide: false,
+    };
   const starts: Record<string, State>[] = [];
   let cur = first;
   for (const b of beats) {
     starts.push(cur);
     const next: Record<string, State> = {};
-    const endPos = (k: string): [number, number] => b.acts?.[k]?.to ?? [cur[k].x, cur[k].z];
+    const endPos = (k: string): [number, number] =>
+      b.acts?.[k]?.to ?? [cur[k].x, cur[k].z];
     for (const [k, st] of Object.entries(cur)) {
       const act = b.acts?.[k];
       const to = act?.to;
       // 向き：facing ＞ lookAt（相手の方）＞ 歩いた方向 ＞ そのまま
       const facing =
         act?.facing ??
-        (act?.lookAt && cur[act.lookAt] ? angleTo(endPos(k), endPos(act.lookAt)) : to ? angleTo([st.x, st.z], to) : st.facing);
+        (act?.lookAt && cur[act.lookAt]
+          ? angleTo(endPos(k), endPos(act.lookAt))
+          : to
+            ? angleTo([st.x, st.z], to)
+            : st.facing);
       next[k] = {
         x: to ? to[0] : st.x,
         z: to ? to[1] : st.z,
@@ -148,10 +233,15 @@ const statesAt = (s: Story, beats: Timed[]) => {
   return starts;
 };
 
-const angleTo = (from: [number, number], to: [number, number]) => Math.atan2(to[0] - from[0], to[1] - from[1]);
+const angleTo = (from: [number, number], to: [number, number]) =>
+  Math.atan2(to[0] - from[0], to[1] - from[1]);
 
 /** フレーム frame での全員の状態 */
-export const actorsAt = (s: Story, beats: Timed[], frame: number): ActorFrame[] => {
+export const actorsAt = (
+  s: Story,
+  beats: Timed[],
+  frame: number,
+): ActorFrame[] => {
   const starts = statesAt(s, beats);
   const b = beatAt(beats, frame);
   const local = frame - b.start;
@@ -160,10 +250,17 @@ export const actorsAt = (s: Story, beats: Timed[], frame: number): ActorFrame[] 
     const st = before[key];
     const act = b.acts?.[key] ?? {};
     const talking = b.line?.who === key;
+    // 口が動くのは、声があればその人のセリフが鳴っているあいだだけ
+    const linePart = b.parts.find((p) => p.part === "l" && p.who === key);
+    const mouthOn =
+      talking &&
+      (!linePart ||
+        (local >= linePart.at && local < linePart.at + linePart.frames));
     let x = st.x;
     let z = st.z;
     let facing = starts[b.index + 1][key].facing;
-    let action: Action = act.do ?? (st.action === "sit" ? "sit" : talking ? "talk" : "idle");
+    let action: Action =
+      act.do ?? (st.action === "sit" ? "sit" : talking ? "talk" : "idle");
     // 歩いて移動
     if (act.to) {
       const dist = Math.hypot(act.to[0] - st.x, act.to[1] - st.z);
@@ -177,14 +274,21 @@ export const actorsAt = (s: Story, beats: Timed[], frame: number): ActorFrame[] 
       }
     }
     // 前の beat の動作から なめらかに切り替える
-    const prevAction = b.index > 0 ? beatAction(beats[b.index - 1], key, starts[b.index - 1][key]) : action;
+    const prevAction =
+      b.index > 0
+        ? beatAction(beats[b.index - 1], key, starts[b.index - 1][key])
+        : action;
     let pose = actionPose(action, local);
     if (prevAction !== action && local < 8) {
       const prevB = beats[b.index - 1];
-      pose = blendPose(actionPose(prevAction, local + prevB.dur), pose, ease(local / 8));
+      pose = blendPose(
+        actionPose(prevAction, local + prevB.dur),
+        pose,
+        ease(local / 8),
+      );
     }
-    if (talking && action !== "talk") pose = { ...pose, mouth: Math.max(0, Math.sin(local * 0.6)) };
-    if (!talking && action === "talk") pose = { ...pose, mouth: 0 };
+    if (mouthOn) pose = { ...pose, mouth: Math.max(0, Math.sin(local * 0.6)) };
+    else if (action === "talk" || talking) pose = { ...pose, mouth: 0 };
     const body = BODIES[actor.look.body];
     return {
       key,
@@ -203,11 +307,18 @@ export const actorsAt = (s: Story, beats: Timed[], frame: number): ActorFrame[] 
 const beatAction = (b: Timed, key: string, st: State): Action => {
   const act = b.acts?.[key];
   if (act?.to) return "idle";
-  return act?.do ?? (st.action === "sit" ? "sit" : b.line?.who === key ? "talk" : "idle");
+  return (
+    act?.do ??
+    (st.action === "sit" ? "sit" : b.line?.who === key ? "talk" : "idle")
+  );
 };
 
 /** カメラ計算用：beat の終わりの位置 */
-export const spotsAt = (s: Story, beats: Timed[], index: number): Record<string, Spot> => {
+export const spotsAt = (
+  s: Story,
+  beats: Timed[],
+  index: number,
+): Record<string, Spot> => {
   const starts = statesAt(s, beats);
   const b = beats[index];
   const out: Record<string, Spot> = {};
@@ -216,7 +327,12 @@ export const spotsAt = (s: Story, beats: Timed[], index: number): Record<string,
     const to = b.acts?.[k]?.to;
     const body = BODIES[a.look.body];
     const hidden = b.acts?.[k]?.hide ?? st.hide;
-    out[k] = { x: to ? to[0] : st.x, z: to ? to[1] : st.z, head: heightOf(body) - body.head / 2, hidden };
+    out[k] = {
+      x: to ? to[0] : st.x,
+      z: to ? to[1] : st.z,
+      head: heightOf(body) - body.head / 2,
+      hidden,
+    };
   }
   return out;
 };

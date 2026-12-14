@@ -1,0 +1,186 @@
+{
+ "voices": {
+  "you": "玄野武宏",
+  "sato": "九州そら",
+  "tanaka": "白上虎太郎",
+  "boss": "青山龍星"
+ },
+ "narrator": "春日部つむぎ",
+ "credits": [
+  "春日部つむぎ",
+  "玄野武宏",
+  "九州そら",
+  "白上虎太郎",
+  "青山龍星"
+ ],
+ "beats": [
+  [
+   {
+    "part": "title",
+    "file": "voice/moshimo/asakatsu/00-0-title.wav",
+    "sec": 1.973,
+    "who": null
+   },
+   {
+    "part": "n",
+    "file": "voice/moshimo/asakatsu/00-1-n.wav",
+    "sec": 2.027,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "n",
+    "file": "voice/moshimo/asakatsu/01-0-n.wav",
+    "sec": 1.141,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/asakatsu/02-0-l.wav",
+    "sec": 1.333,
+    "who": "boss"
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/asakatsu/03-0-l.wav",
+    "sec": 1.301,
+    "who": "boss"
+   }
+  ],
+  [
+   {
+    "part": "t",
+    "file": "voice/moshimo/asakatsu/04-0-t.wav",
+    "sec": 1.099,
+    "who": "you"
+   }
+  ],
+  [
+   {
+    "part": "n",
+    "file": "voice/moshimo/asakatsu/05-0-n.wav",
+    "sec": 2.155,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/asakatsu/06-0-l.wav",
+    "sec": 2.837,
+    "who": "sato"
+   },
+   {
+    "part": "t",
+    "file": "voice/moshimo/asakatsu/06-1-t.wav",
+    "sec": 3.339,
+    "who": "sato"
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/asakatsu/07-0-l.wav",
+    "sec": 0.96,
+    "who": "tanaka"
+   },
+   {
+    "part": "t",
+    "file": "voice/moshimo/asakatsu/07-1-t.wav",
+    "sec": 1.259,
+    "who": "tanaka"
+   }
+  ],
+  [
+   {
+    "part": "t",
+    "file": "voice/moshimo/asakatsu/08-0-t.wav",
+    "sec": 1.365,
+    "who": "you"
+   }
+  ],
+  [
+   {
+    "part": "n",
+    "file": "voice/moshimo/asakatsu/09-0-n.wav",
+    "sec": 1.557,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/asakatsu/10-0-l.wav",
+    "sec": 1.024,
+    "who": "you"
+   }
+  ],
+  [
+   {
+    "part": "n",
+    "file": "voice/moshimo/asakatsu/11-0-n.wav",
+    "sec": 1.632,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "n",
+    "file": "voice/moshimo/asakatsu/12-0-n.wav",
+    "sec": 2.229,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/asakatsu/13-0-l.wav",
+    "sec": 1.269,
+    "who": "boss"
+   },
+   {
+    "part": "t",
+    "file": "voice/moshimo/asakatsu/13-1-t.wav",
+    "sec": 1.237,
+    "who": "boss"
+   }
+  ],
+  [
+   {
+    "part": "t",
+    "file": "voice/moshimo/asakatsu/14-0-t.wav",
+    "sec": 2.123,
+    "who": "boss"
+   }
+  ],
+  [
+   {
+    "part": "n",
+    "file": "voice/moshimo/asakatsu/15-0-n.wav",
+    "sec": 2.24,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "stamp",
+    "file": "voice/moshimo/asakatsu/16-0-stamp.wav",
+    "sec": 1.365,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "ask",
+    "file": "voice/moshimo/asakatsu/17-0-ask.wav",
+    "sec": 3.477,
+    "who": null
+   }
+  ]
+ ]
+}

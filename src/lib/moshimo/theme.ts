@@ -18,5 +18,6 @@ export const C = {
   b: "#FF4F5E", // 選択肢B
   stamp: "#E8323C",
   shadow: "0 4px 14px rgba(0,0,0,0.55)",
-  outline: "-3px -3px 0 #1C2230, 3px -3px 0 #1C2230, -3px 3px 0 #1C2230, 3px 3px 0 #1C2230, 0 3px 0 #1C2230, 0 -3px 0 #1C2230, 3px 0 0 #1C2230, -3px 0 0 #1C2230",
+  outline:
+    "-3px -3px 0 #1C2230, 3px -3px 0 #1C2230, -3px 3px 0 #1C2230, 3px 3px 0 #1C2230, 0 3px 0 #1C2230, 0 -3px 0 #1C2230, 3px 0 0 #1C2230, -3px 0 0 #1C2230",
 };

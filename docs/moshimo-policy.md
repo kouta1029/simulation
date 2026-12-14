@@ -15,7 +15,7 @@
 | 数字 | **演出として自由に決める**（シミュレーションの結果でなくてよい） |
 | 登場人物 | **町や住人の設定は作らない**。基本の体型（下記6種）を用意し、髪型・服装を変えて毎回の登場人物を作る |
 | 長さ | **題材ごとに決める**（縦型ショートの上限3分以内） |
-| 声 | ナレーション＋登場人物のセリフ（VOICEVOXの複数の声）。**声の割り当ては後で決める** |
+| 声 | ナレーション＋登場人物のセリフ（VOICEVOXの複数の声）。ナレーションは春日部つむぎ。登場人物は**体型ごとに順番に割り当てる**（`src/lib/moshimo/voices.json`）。心の声は、ささやき声があればささやき声 |
 | タイトル | **「もしも〜」**で始める1文（例：もしも〇〇したら？） |
 | 投稿ペース | **2日に1本**が目標 |
 
@@ -51,7 +51,6 @@
 ## まだ決めていないこと（次に話し合う）
 - キャラクターの細部の調整（顔のデザイン、髪型・服の追加）
 - 渋滞の話を作るときは、背景セット「道路」とブロックの車を追加する
-- 声の割り当て
 - サムネの型
 - その後に題材選び → 台本 → 映像化
 
@@ -72,8 +71,9 @@
 ### 新しい動画の作り方（別のAIが書いたJSONから）
 1. `docs/prompts/moshimo-script-prompt.md` のプロンプトでJSONを書かせる。
 2. `src/videos/moshimo/<名前>/script.json` に保存し、`src/videos/moshimo/asakatsu/story.ts` をまねて `story.ts` を作る（`fromScript()` で読み込むだけ）。
-3. `src/Root.tsx` に `<Composition>` を1行追加。知らない動作・表情・人物名などがあると、Studio／書き出しの時点でエラーになり、どこが違うか表示される。
-4. 投稿用のタイトル・概要欄・固定コメントは `docs/moshimo/<名前>.md` にまとめる。
+3. 声を作る：VOICEVOX エンジンを起動し（`docker run -p 50021:50021 voicevox/voicevox_engine:cpu-latest`。このクラウド環境では先に `dockerd` を起動）、`python3 scripts/moshimo_voice.py src/videos/moshimo/<名前>/script.json <名前>` を実行。`story.ts` で `public/voice/moshimo/<名前>/manifest.json` を読み込む（asakatsu をまねる）。
+4. `src/Root.tsx` に `<Composition>` を1行追加。知らない動作・表情・人物名などがあると、Studio／書き出しの時点でエラーになり、どこが違うか表示される。
+5. 投稿用のタイトル・概要欄・固定コメントは `docs/moshimo/<名前>.md` にまとめる。
 
 ### 新しい動画の作り方（台本を直接書く場合）
 1. `src/videos/moshimo/_template/story.ts` を `src/videos/moshimo/<名前>/story.ts` にコピーする。

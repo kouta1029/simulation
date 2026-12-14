@@ -21,6 +21,7 @@ import {
   actorsAt,
   beatAt,
   clockAt,
+  partAt,
   spotsAt,
   Story,
   storyDuration,
@@ -33,6 +34,7 @@ import {
   Bubble,
   Caption,
   ChoiceCards,
+  Credits,
   Stamp,
   Situation,
   TimeJump,
@@ -140,7 +142,7 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
         y={p.y}
         name={story.cast[a.key].name}
         text={b.line.text}
-        local={local - (b.time ? 30 : 0)}
+        local={local - partAt(b, "l", b.time ? 30 : 0)}
         you={story.cast[a.key].name === "あなた"}
         minBottom={below}
       />
@@ -160,12 +162,12 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
         y={p.y}
         name={story.cast[a.key].name}
         text={b.thought.text}
-        local={local - (b.time ? 30 : 0) - (withLine ? 14 : 0)}
+        local={local - partAt(b, "t", (b.time ? 30 : 0) + (withLine ? 14 : 0))}
         thought
       />
     );
   }
-  const textStart = b.time ? 30 : 0; // 時間の見出しのあとに文字を出す
+  const textStart = partAt(b, "n", b.time ? 30 : 0); // 時間の見出しのあと、声と同時に字幕を出す
 
   return (
     <AbsoluteFill style={{ background: SET_BG[story.set] }}>
@@ -236,13 +238,32 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
             fadeOut={regrow}
           />
         ) : null}
+        {story.voice ? (
+          <Credits
+            names={story.voice.credits}
+            opacity={b.kind === "ask" ? 1 - regrow : 0}
+          />
+        ) : null}
       </AbsoluteFill>
-      {/* 音：BGM（ループ）と効果音。声はあとで追加 */}
+      {/* 声（ナレーション・セリフ・心の声） */}
+      {beats.flatMap((x) =>
+        x.parts.map((p) => (
+          <Sequence
+            key={`${x.index}-${p.file}`}
+            from={x.start + p.at}
+            durationInFrames={p.frames + 2}
+            layout="none"
+          >
+            <Audio src={staticFile(p.file)} />
+          </Sequence>
+        )),
+      )}
+      {/* 音：BGM（ループ）と効果音 */}
       <Audio
         src={staticFile("audio/moshimo/bgm.wav")}
         loop
         volume={(f) =>
-          0.22 *
+          (story.voice ? 0.14 : 0.22) *
           interpolate(f, [0, 6, total - 12, total], [0.7, 1, 1, 0.7], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
@@ -261,7 +282,7 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
           ) : null}
           {x.line ? (
             <Sequence
-              from={x.start + (x.time ? 30 : 0)}
+              from={x.start + partAt(x, "l", x.time ? 30 : 0)}
               durationInFrames={15}
               layout="none"
             >
@@ -270,7 +291,9 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
           ) : null}
           {x.thought ? (
             <Sequence
-              from={x.start + (x.time ? 30 : 0) + (x.line ? 14 : 0)}
+              from={
+                x.start + partAt(x, "t", (x.time ? 30 : 0) + (x.line ? 14 : 0))
+              }
               durationInFrames={15}
               layout="none"
             >
