@@ -1,6 +1,10 @@
 import { Composition, Folder } from "remotion";
 import { CHECKOUT_DURATION, CheckoutVideo, SCENES } from "./videos/checkout/CheckoutVideo";
 import { FPS, H, W } from "./videos/checkout/theme";
+import { MoshimoVideo } from "./lib/moshimo/MoshimoVideo";
+import { storyDuration } from "./lib/moshimo/story";
+import { story as templateStory } from "./videos/moshimo/_template/story";
+import { SetPreview, setStory } from "./videos/moshimo/SetsPreview";
 import { Actions, ACTIONS_DURATION, Faces, Lineup, Wardrobe } from "./videos/people/PeoplePreview";
 
 export const RemotionRoot: React.FC = () => {
@@ -24,6 +28,12 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="People-Actions" component={Actions} durationInFrames={ACTIONS_DURATION} fps={FPS} width={W} height={H} />
         <Composition id="People-Wardrobe" component={Wardrobe} durationInFrames={90} fps={FPS} width={W} height={H} />
         <Composition id="People-Faces" component={Faces} durationInFrames={90} fps={FPS} width={W} height={H} />
+      </Folder>
+      <Folder name="Moshimo">
+        <Composition id="Moshimo-Template" component={MoshimoVideo} defaultProps={{ story: templateStory }} durationInFrames={storyDuration(templateStory)} fps={FPS} width={W} height={H} />
+        {(["room", "office", "classroom"] as const).map((set) => (
+          <Composition key={set} id={`Moshimo-Set-${set}`} component={SetPreview} defaultProps={{ set }} durationInFrames={storyDuration(setStory(set))} fps={FPS} width={W} height={H} />
+        ))}
       </Folder>
       <Composition
         id="CheckoutShort"

@@ -53,3 +53,34 @@
 - 声の割り当て
 - サムネの型
 - その後に題材選び → 台本 → 映像化
+
+## 動画の型（テンプレート）
+台本ファイルを1つ書けば動画になる。画面の部品・カメラ・背景セット・効果音は全動画で共通。
+
+### 流れ
+| 場面（`kind`） | 画面 |
+|---|---|
+| `open` 冒頭 | 大きな「もしも〜？」タイトル＋あなた視点の状況1行。カメラが遠くから寄る |
+| `story` 展開（くり返し） | ナレーション字幕（`narration`）／セリフの吹き出し（`line`）／動作・表情。`time: "1週間後"` で時間を飛ばす |
+| `choice` 選択 | A／Bの選択肢カード |
+| `stamp` オチ | 皮肉なオチをハンコで押す |
+| `ask` 締め | 「あなたならどうする？」＋A／B＋「コメントで A か B を教えて！」→ 冒頭と同じ画面に戻ってループ |
+
+参考チャンネルの特徴（カウントダウンタイマー、四隅のカメラ枠）は使わない。
+
+### 新しい動画の作り方
+1. `src/videos/moshimo/_template/story.ts` を `src/videos/moshimo/<名前>/story.ts` にコピーする。
+2. 書き換える項目：
+   - `title`（【】で囲んだ部分がキーワードの色になる。改行は `\n`）、`situation`、`choices`、`stamp`、`ask`
+   - `set`：`room`（部屋）／`office`（オフィス）／`classroom`（教室）
+   - `cast`：登場人物。`makeLook("man", { hair: "spiky", topColor: "#E05A47" })` のように基本体型から変える。モブは `randomLook("woman", 番号)`。`name` が「あなた」の人の吹き出しは青い枠になる
+   - `beats`：場面の並び。人物ごとの指示 `acts` は `do`（動作）・`face`（表情）・`to`（歩いて移動）・`lookAt`（相手の方を向く）・`facing`・`hide`。書かなかった項目は前の場面のまま
+   - `shot`（カメラ）：`wide`（全体）／`two`（2人）／`group`（複数人）／`close`（1人に寄る）／`over`（肩ごし）。書かなければ前の場面のまま
+3. `src/Root.tsx` の「Moshimo」フォルダに `<Composition>` を1行追加する（`_template` の行をまねる）。
+4. 各場面の長さは、声ができるまでは文字数から自動で見積もる（約7文字/秒）。`seconds` で手で決めることもできる。
+
+### 部品の置き場所
+- `src/lib/moshimo/`：本体 `MoshimoVideo.tsx`、台本の形と計算 `story.ts`、カメラ `camera.ts`、画面の文字部品 `ui.tsx`、色・フォント `theme.ts`
+- `src/lib/sets/`：背景セット（部屋・オフィス・教室）と家具
+- `public/audio/moshimo/`：BGM・効果音（`scripts/audio/make_moshimo_audio.py` でコードから合成。外部素材なし）
+- 確認用：Remotion Studio の「Moshimo」フォルダ（サンプル台本と、背景セット3つ）

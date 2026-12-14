@@ -1,0 +1,150 @@
+// 台本（Story）を受け取って動画にする本体。
+// 3Dの部屋と人物は1枚のキャンバスに通しで描き、カメラは beat ごとのショットへなめらかに動く。
+import React from "react";
+import { Audio } from "@remotion/media";
+import { ThreeCanvas } from "@remotion/three";
+import { useThree } from "@react-three/fiber";
+import { AbsoluteFill, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
+import * as THREE from "three";
+import { ease } from "../people/actions";
+import { BODIES } from "../people/bodies";
+import { Person } from "../people/Person";
+import { SET_BG, SetScene } from "../sets";
+import { Cam, mixCam, project, pushIn, Shot, shotCam } from "./camera";
+import { actorsAt, beatAt, spotsAt, Story, storyDuration, Timed, timeBeats } from "./story";
+import { H, W } from "./theme";
+import { AskCard, Bubble, Caption, ChoiceCards, Stamp, Situation, TimeJump, TitleBar } from "./ui";
+
+const MOVE = 14; // ショットが変わるときのカメラ移動 [フレーム]
+const LOOP = 18; // 最後に冒頭の画面へ戻る [フレーム]
+
+const CameraRig: React.FC<{ cam: Cam }> = ({ cam }) => {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  camera.position.set(...cam.pos);
+  camera.fov = cam.fov;
+  camera.updateProjectionMatrix();
+  camera.lookAt(new THREE.Vector3(...cam.target));
+  return null;
+};
+
+/** beat ごとのカメラ（ショットは書かなければ前の beat のまま） */
+const beatCams = (story: Story, beats: Timed[]) => {
+  let shot: Shot = { type: "wide" };
+  return beats.map((b) => {
+    shot = b.shot ?? shot;
+    return shotCam(shot, spotsAt(story, beats, b.index));
+  });
+};
+
+const DRIFT = 0.05; // beat の間にゆっくり寄る量
+const camAt = (beats: Timed[], cams: Cam[], frame: number, total: number): Cam => {
+  const b = beatAt(beats, frame);
+  const local = frame - b.start;
+  const start0 = pushIn(cams[0], -0.35);
+  const drift = (i: number, l: number) => pushIn(cams[i], DRIFT * Math.min(1, l / beats[i].dur));
+  let cam: Cam;
+  if (b.index === 0) {
+    cam = mixCam(start0, cams[0], ease(local / b.dur)); // 冒頭：遠くから寄る
+  } else {
+    cam = drift(b.index, local);
+    const prevEnd = b.index === 1 ? cams[0] : drift(b.index - 1, beats[b.index - 1].dur);
+    if (b.time) {
+      if (local < 8) cam = prevEnd; // 暗転のあいだに切り替える
+    } else if (local < MOVE) {
+      cam = mixCam(prevEnd, cam, ease(local / MOVE));
+    }
+  }
+  // 最後は冒頭と同じ画面へ戻ってループ
+  const k = ease((frame - (total - LOOP)) / LOOP);
+  return k > 0 ? mixCam(cam, start0, k) : cam;
+};
+
+export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
+  const frame = useCurrentFrame();
+  const beats = timeBeats(story);
+  const total = storyDuration(story);
+  const cams = beatCams(story, beats);
+  const cam = camAt(beats, cams, frame, total);
+  const b = beatAt(beats, frame);
+  const local = frame - b.start;
+  const actors = actorsAt(story, beats, frame);
+  const titleLines = story.title.split("\n").length;
+
+  // タイトルの大きさ：冒頭は大きく、本編は小さく、最後にまた大きく（ループ）
+  const open = beats[0];
+  const shrink = ease((frame - (open.dur - 10)) / 10);
+  const regrow = ease((frame - (total - LOOP)) / LOOP);
+  const big = Math.max(1 - shrink, regrow);
+  const situation = Math.max(1 - ease((frame - (open.dur - 12)) / 8), regrow);
+
+  // 吹き出し：話している人の頭の上
+  let bubble: React.ReactNode = null;
+  if (b.line) {
+    const a = actors.find((x) => x.key === b.line!.who);
+    if (!a) throw new Error(`line: 登場人物 "${b.line.who}" がいません`);
+    const top = a.head + BODIES[a.look.body].head / 2 + 0.12;
+    const p = project(cam, [a.pos[0], top, a.pos[2]], W, H);
+    bubble = <Bubble x={p.x} y={p.y} name={story.cast[a.key].name} text={b.line.text} local={local - (b.time ? 30 : 0)} you={story.cast[a.key].name === "あなた"} />;
+  }
+  const textStart = b.time ? 30 : 0; // 時間の見出しのあとに文字を出す
+
+  return (
+    <AbsoluteFill style={{ background: SET_BG[story.set] }}>
+      <ThreeCanvas width={W} height={H} camera={{ position: cam.pos, fov: cam.fov, near: 0.1, far: 200 }} gl={{ preserveDrawingBuffer: true, antialias: true }}>
+        <CameraRig cam={cam} />
+        <ambientLight intensity={1.5} />
+        <directionalLight position={[4, 8, 6]} intensity={2.0} />
+        <directionalLight position={[-5, 4, -2]} intensity={0.5} />
+        <SetScene name={story.set} />
+        {actors
+          .filter((a) => !a.hide)
+          .map((a, i) => (
+            <Person key={a.key} look={a.look} pose={a.pose} expression={a.face} position={a.pos} facing={a.facing} frame={frame} seed={i * 13 + 5} />
+          ))}
+      </ThreeCanvas>
+
+      {b.kind !== "stamp" && b.kind !== "ask" ? <TitleBar title={story.title} big={big} /> : null}
+      {b.kind === "ask" ? <TitleBar title={story.title} big={regrow} /> : null}
+      <Situation text={story.situation} opacity={situation} titleLines={titleLines} />
+      {bubble}
+      {b.narration && b.kind !== "ask" ? <Caption text={b.narration} local={local - textStart} /> : null}
+      {b.kind === "choice" ? <ChoiceCards A={story.choices.A} B={story.choices.B} local={local} /> : null}
+      {b.time ? <TimeJump text={b.time} local={local} /> : null}
+      {b.kind === "stamp" ? <Stamp text={story.stamp} local={local} /> : null}
+      {b.kind === "ask" ? <AskCard ask={story.ask} A={story.choices.A} B={story.choices.B} local={local} fadeOut={regrow} /> : null}
+
+      {/* 音：BGM（ループ）と効果音。声はあとで追加 */}
+      <Audio
+        src={staticFile("audio/moshimo/bgm.wav")}
+        loop
+        volume={(f) => 0.22 * interpolate(f, [0, 6, total - 12, total], [0.7, 1, 1, 0.7], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
+      />
+      {beats.map((x) => (
+        <React.Fragment key={x.index}>
+          {x.time ? (
+            <Sequence from={x.start} durationInFrames={30} layout="none">
+              <Audio src={staticFile("audio/moshimo/swoosh.wav")} volume={0.5} />
+            </Sequence>
+          ) : null}
+          {x.line ? (
+            <Sequence from={x.start + (x.time ? 30 : 0)} durationInFrames={15} layout="none">
+              <Audio src={staticFile("audio/moshimo/pop.wav")} volume={0.35} />
+            </Sequence>
+          ) : null}
+          {x.kind === "choice" || x.kind === "ask"
+            ? [4, 14].map((d) => (
+                <Sequence key={d} from={x.start + d + (x.kind === "ask" ? 6 : 0)} durationInFrames={10} layout="none">
+                  <Audio src={staticFile("audio/moshimo/tick.wav")} volume={0.45} />
+                </Sequence>
+              ))
+            : null}
+          {x.kind === "stamp" ? (
+            <Sequence from={x.start + 5} durationInFrames={30} layout="none">
+              <Audio src={staticFile("audio/moshimo/stamp.wav")} volume={0.7} />
+            </Sequence>
+          ) : null}
+        </React.Fragment>
+      ))}
+    </AbsoluteFill>
+  );
+};
