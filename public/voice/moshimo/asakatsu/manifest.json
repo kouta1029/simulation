@@ -78,7 +78,7 @@
    {
     "part": "t",
     "file": "voice/moshimo/asakatsu/06-1-t.wav",
-    "sec": 3.339,
+    "sec": 2.389,
     "who": "sato"
    }
   ],
@@ -146,7 +146,7 @@
    {
     "part": "t",
     "file": "voice/moshimo/asakatsu/13-1-t.wav",
-    "sec": 1.237,
+    "sec": 1.184,
     "who": "boss"
    }
   ],
@@ -154,7 +154,7 @@
    {
     "part": "t",
     "file": "voice/moshimo/asakatsu/14-0-t.wav",
-    "sec": 2.123,
+    "sec": 1.973,
     "who": "boss"
    }
   ],

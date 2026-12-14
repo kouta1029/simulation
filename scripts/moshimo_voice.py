@@ -27,10 +27,10 @@ def synth(text, speaker, speed, soft=False):
     q["volumeScale"] = 1.5
     q["prePhonemeLength"] = 0.05
     q["postPhonemeLength"] = 0.12
-    if soft:  # 心の声（ささやき声がない話者）：抑揚を抑えて少し低く・小さく
-        q["intonationScale"] = 0.6
-        q["pitchScale"] = -0.03
-        q["volumeScale"] = 1.1
+    if soft:  # 心の声：本人の声のまま、抑揚を少し抑えて、少し低く・小さく（控えめに）
+        q["intonationScale"] = 0.85
+        q["pitchScale"] = -0.01
+        q["volumeScale"] = 1.35
     return post("/synthesis", data=json.dumps(q).encode(), params={"speaker": speaker})
 
 def seconds(wav_bytes):
@@ -75,7 +75,7 @@ for i, b in enumerate(script["beats"]):
     for k, (part, text, name, who) in enumerate(parts):
         s = cfg["speakers"][name]
         if part == "t":
-            wav = synth(text, s.get("thought", s["id"]), sp["thought"], soft="thought" not in s)
+            wav = synth(text, s["id"], sp["thought"], soft=True)
         else:
             wav = synth(text, s["id"], sp["narration"] if who is None else sp["line"])
         fn = f"{i:02d}-{k}-{part}.wav"

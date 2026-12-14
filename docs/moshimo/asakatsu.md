@@ -2,7 +2,7 @@
 
 - テーマ（裏の仕組み）：多元的無知
 - 台本：別のAIが `docs/prompts/moshimo-script-prompt.md` で書いたJSON → `src/videos/moshimo/asakatsu/script.json`
-- 長さ：約55秒（声入り）
+- 長さ：約53秒（声入り）
 - 書き出し時間：約4分（ちらつき防止のため1枚ずつ書き出す）
 - 書き出し：`npx remotion render Moshimo-Asakatsu out/moshimo/asakatsu.mp4 --gl=swangle`（このクラウド環境では `--browser-executable=/opt/pw-browsers/chromium` も指定）
 
@@ -58,6 +58,6 @@ VOICEVOX:青山龍星
 
 ## 声
 - 作り方：`python3 scripts/moshimo_voice.py src/videos/moshimo/asakatsu/script.json asakatsu`（VOICEVOX エンジンを起動しておく）
-- 割り当て：ナレーション＝春日部つむぎ、あなた＝玄野武宏、佐藤＝九州そら（心の声はささやき）、田中＝白上虎太郎、部長＝青山龍星（心の声は囁き）
+- 割り当て：ナレーション＝春日部つむぎ、あなた＝玄野武宏、佐藤＝九州そら、田中＝白上虎太郎、部長＝青山龍星。心の声は本人の声を少し落ち着かせたもの（ささやき系の声は強すぎたのでやめた）
 - 冒頭はタイトルを読み上げ、オチのハンコの言葉と、締めの「あなたならどうする？ AかBか、コメントで教えてね」もナレーションが読む
 - 場面の長さは声の長さで決まる。字幕・吹き出しは声と同時に出て、口は自分のセリフが鳴っているあいだだけ動く
