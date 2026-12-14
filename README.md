@@ -24,3 +24,7 @@ node scripts/voicevox.mjs scripts/narration-checkout.json public/voice/checkout
 | 動画 | 形式 | 場所 | 台本・メモ |
 |---|---|---|---|
 | レジ1台 vs 4台（待ち行列） | ショート 1080×1920・約37秒（3D・BGMつき） | `src/videos/checkout/` | [docs/checkout.md](docs/checkout.md) |
+
+## シリーズ方針
+
+- 「もしも〇〇したら？」シリーズ（対人関係×ゲーム理論の短編）：[docs/moshimo-policy.md](docs/moshimo-policy.md)
