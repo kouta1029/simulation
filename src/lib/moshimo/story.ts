@@ -29,6 +29,7 @@ export type Beat = {
   kind?: "open" | "choice" | "story" | "stamp" | "ask";
   narration?: string; // ナレーション（字幕）
   line?: { who: string; text: string }; // セリフ（吹き出し）
+  thought?: { who: string; text: string }; // 心の声（雲形の吹き出し。口は動かない）
   time?: string; // 「1週間後」など。beat の最初に大きく出す
   shot?: Shot; // カメラ（書かなければ前の beat のまま。最初は全体）
   acts?: Record<string, Act>;
@@ -53,7 +54,7 @@ const CHARS_PER_SEC = 7; // 読み上げの速さの目安（声ができたら�
 const MIN_SEC: Record<NonNullable<Beat["kind"]>, number> = { open: 3.0, choice: 3.0, story: 1.6, stamp: 2.4, ask: 3.6 };
 const TIME_JUMP_SEC = 1.0;
 
-const textOf = (b: Beat) => (b.narration ?? "") + (b.line?.text ?? "");
+const textOf = (b: Beat) => (b.narration ?? "") + (b.line?.text ?? "") + (b.thought?.text ?? "");
 
 export const beatFrames = (b: Beat) => {
   const kind = b.kind ?? "story";

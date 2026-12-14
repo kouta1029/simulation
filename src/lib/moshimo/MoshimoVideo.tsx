@@ -84,7 +84,28 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
     if (!a) throw new Error(`line: 登場人物 "${b.line.who}" がいません`);
     const top = a.head + BODIES[a.look.body].head / 2 + 0.12;
     const p = project(cam, [a.pos[0], top, a.pos[2]], W, H);
-    bubble = <Bubble x={p.x} y={p.y} name={story.cast[a.key].name} text={b.line.text} local={local - (b.time ? 30 : 0)} you={story.cast[a.key].name === "あなた"} />;
+    // 同じ人の心の声があるときは、心の声を上・セリフをその下に並べる
+    const below = b.thought?.who === b.line.who ? Math.max(p.y - 70, 288 + 300) + 185 : 0;
+    bubble = <Bubble x={p.x} y={p.y} name={story.cast[a.key].name} text={b.line.text} local={local - (b.time ? 30 : 0)} you={story.cast[a.key].name === "あなた"} minBottom={below} />;
+  }
+  // 心の声：同じ人のセリフがあればその上に重ね、少し遅れて出す
+  let thought: React.ReactNode = null;
+  if (b.thought) {
+    const a = actors.find((x) => x.key === b.thought!.who);
+    if (!a) throw new Error(`thought: 登場人物 "${b.thought.who}" がいません`);
+    const top = a.head + BODIES[a.look.body].head / 2 + 0.12;
+    const p = project(cam, [a.pos[0], top, a.pos[2]], W, H);
+    const withLine = Boolean(b.line);
+    thought = (
+      <Bubble
+        x={p.x}
+        y={p.y}
+        name={story.cast[a.key].name}
+        text={b.thought.text}
+        local={local - (b.time ? 30 : 0) - (withLine ? 14 : 0)}
+        thought
+      />
+    );
   }
   const textStart = b.time ? 30 : 0; // 時間の見出しのあとに文字を出す
 
@@ -107,6 +128,7 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
       {b.kind === "ask" ? <TitleBar title={story.title} big={regrow} /> : null}
       <Situation text={story.situation} opacity={situation} titleLines={titleLines} />
       {bubble}
+      {thought}
       {b.narration && b.kind !== "ask" ? <Caption text={b.narration} local={local - textStart} /> : null}
       {b.kind === "choice" ? <ChoiceCards A={story.choices.A} B={story.choices.B} local={local} /> : null}
       {b.time ? <TimeJump text={b.time} local={local} /> : null}
@@ -129,6 +151,11 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
           {x.line ? (
             <Sequence from={x.start + (x.time ? 30 : 0)} durationInFrames={15} layout="none">
               <Audio src={staticFile("audio/moshimo/pop.wav")} volume={0.35} />
+            </Sequence>
+          ) : null}
+          {x.thought ? (
+            <Sequence from={x.start + (x.time ? 30 : 0) + (x.line ? 14 : 0)} durationInFrames={15} layout="none">
+              <Audio src={staticFile("audio/moshimo/pop.wav")} volume={0.2} playbackRate={0.8} />
             </Sequence>
           ) : null}
           {x.kind === "choice" || x.kind === "ask"

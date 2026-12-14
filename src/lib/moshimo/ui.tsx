@@ -100,11 +100,12 @@ export const Caption: React.FC<{ text: string; local: number }> = ({ text, local
 );
 
 /** セリフの吹き出し。(x, y) は話す人の頭の上の画面位置 */
-export const Bubble: React.FC<{ x: number; y: number; name: string; text: string; local: number; you?: boolean }> = ({ x, y, name, text, local, you }) => {
+export const Bubble: React.FC<{ x: number; y: number; name: string; text: string; local: number; you?: boolean; thought?: boolean; minBottom?: number }> = ({ x, y, name, text, local, you, thought, minBottom = 0 }) => {
   const width = Math.min(620, 90 + text.length * 46);
   const left = Math.min(Math.max(x - width / 2, SAFE.left), SAFE.right - width);
-  const minTop = SAFE.top + 150; // タイトルの下より上には出さない
-  const bottom = Math.max(y - 70, minTop + 150);
+  const minTop = SAFE.top + 150; // タイトルの下より上には出さない（吹き出しの下端は minTop+150 以上）
+  const bottom = Math.max(y - 70, minTop + 150, minBottom);
+  const edge = thought ? "#8A94A8" : you ? C.a : C.ink;
   const tailX = Math.min(Math.max(x, left + 40), left + width - 40);
   const p = pop(local);
   return (
@@ -117,19 +118,25 @@ export const Bubble: React.FC<{ x: number; y: number; name: string; text: string
           width,
           transform: `translateY(-100%) scale(${p.scale})`,
           transformOrigin: `${tailX - left}px 100%`,
-          background: "#FFFFFF",
-          borderRadius: 28,
-          border: `5px solid ${you ? C.a : C.ink}`,
+          background: thought ? "#EEF2F8" : "#FFFFFF",
+          borderRadius: thought ? 60 : 28,
+          border: `5px ${thought ? "dashed" : "solid"} ${edge}`,
           padding: "18px 26px 20px",
           fontFamily,
           boxShadow: "0 8px 20px rgba(0,0,0,0.35)",
         }}
       >
-        <div style={{ fontWeight: 900, fontSize: 26, color: you ? C.a : "#6A7385", marginBottom: 4 }}>{name}</div>
-        <div style={{ fontWeight: 900, fontSize: 44, lineHeight: 1.3, color: C.ink }}>{text}</div>
+        <div style={{ fontWeight: 900, fontSize: 26, color: thought ? "#6A7385" : you ? C.a : "#6A7385", marginBottom: 4 }}>{thought ? `${name}（心の声）` : name}</div>
+        <div style={{ fontWeight: 900, fontSize: 44, lineHeight: 1.3, color: thought ? "#4A5468" : C.ink }}>{text}</div>
       </div>
-      {/* しっぽ */}
-      <div
+      {/* しっぽ（心の声は小さな丸） */}
+      {thought ? (
+        <>
+          <div style={{ position: "absolute", left: tailX - 14, top: bottom + 4, width: 28, height: 28, borderRadius: 14, background: "#EEF2F8", border: `4px solid ${edge}` }} />
+          <div style={{ position: "absolute", left: tailX - 6, top: bottom + 40, width: 14, height: 14, borderRadius: 7, background: "#EEF2F8", border: `3px solid ${edge}` }} />
+        </>
+      ) : null}
+      {thought ? null : <div
         style={{
           position: "absolute",
           left: tailX - 16,
@@ -138,10 +145,10 @@ export const Bubble: React.FC<{ x: number; y: number; name: string; text: string
           height: 0,
           borderLeft: "16px solid transparent",
           borderRight: "16px solid transparent",
-          borderTop: `26px solid ${you ? C.a : C.ink}`,
+          borderTop: `26px solid ${edge}`,
           transform: `scale(${p.scale})`,
         }}
-      />
+      />}
     </div>
   );
 };

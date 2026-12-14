@@ -45,7 +45,7 @@ export const shotCam = (shot: Shot, spots: Record<string, Spot>): Cam => {
       const ps = who.map(get);
       const cx = ps.reduce((s, p) => s + p.x, 0) / ps.length;
       const cz = ps.reduce((s, p) => s + p.z, 0) / ps.length;
-      const cy = ps.reduce((s, p) => s + p.head, 0) / ps.length - 0.35;
+      const cy = ps.reduce((s, p) => s + p.head, 0) / ps.length - 0.05; // 人物を画面のやや下に置き、上に吹き出しの場所を空ける
       const span = Math.max(...ps.map((p) => Math.abs(p.x - cx))) * 2; // 横に並んだ幅
       return { pos: at([cx, cy, cz], Math.max(4.5, distFor(span + 1.5, 34))), target: [cx, cy, cz], fov: 34 };
     }

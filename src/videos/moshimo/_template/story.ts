@@ -17,7 +17,7 @@ export const story: Story = {
   },
   beats: [
     { kind: "open", acts: { boss: { hide: true } } },
-    { line: { who: "mate", text: "ねえ、ちょっと相談が…" }, shot: { type: "two", a: "you", b: "mate" }, acts: { mate: { face: "worried" } } },
+    { line: { who: "mate", text: "ねえ、ちょっと相談が…" }, thought: { who: "mate", text: "本当は言いたくない…" }, shot: { type: "two", a: "you", b: "mate" }, acts: { mate: { face: "worried" } } },
     { narration: "ここにナレーションが入る", shot: { type: "close", who: "you" }, acts: { you: { do: "think", face: "worried" } } },
     { kind: "choice", narration: "あなたなら、どっちを選ぶ？", shot: { type: "two", a: "you", b: "mate" }, acts: { you: { do: "crossarms", face: "normal" } } },
     { time: "1週間後", narration: "時間が飛んだあとの場面", shot: { type: "group", who: ["you", "mate", "boss"] }, acts: { boss: { hide: false, to: [0, -0.4], face: "angry" }, mate: { lookAt: "boss" }, you: { lookAt: "boss" } } },
