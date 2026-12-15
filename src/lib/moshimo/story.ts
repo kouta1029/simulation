@@ -218,7 +218,8 @@ export const sepiaAt = (beats: Timed[], frame: number) => {
   const b = beatAt(beats, frame);
   const cur = tintOf(beats, b.index);
   const prev = b.index > 0 ? tintOf(beats, b.index - 1) : cur;
-  const k = b.cut ? 1 : ease((frame - b.start) / 12);
+  // パッと切り替える場面と、時間が飛ぶ場面（暗転の陰で切り替わる）は一気に
+  const k = b.cut || b.time ? 1 : ease((frame - b.start) / 12);
   return prev + (cur - prev) * k;
 };
 

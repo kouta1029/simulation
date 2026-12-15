@@ -254,7 +254,8 @@
           "do": "idle",
           "hold": "cane",
           "face": "normal",
-          "facing": -1.2
+          "facing": -1.2,
+          "spoon": "none"
         }
       }
     },
@@ -415,7 +416,8 @@
           "do": "sit",
           "hold": "none",
           "face": "normal",
-          "facing": 0.15
+          "facing": 0.15,
+          "spoon": "hand"
         }
       }
     },

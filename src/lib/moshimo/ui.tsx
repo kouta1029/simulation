@@ -329,7 +329,8 @@ export const TimeJump: React.FC<{ text: string; local: number }> = ({
   text,
   local,
 }) => {
-  const dim = interpolate(local, [0, 4, 22, 30], [0, 0.85, 0.85, 0], clamp);
+  // 最初のコマから暗くしておき、場面の入れ替わりが見えないようにする
+  const dim = interpolate(local, [0, 3, 22, 30], [0.8, 0.88, 0.88, 0], clamp);
   const k = interpolate(local, [0, 6, 24, 30], [0, 1, 1, 0], clamp);
   return (
     <div
