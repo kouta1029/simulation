@@ -1,10 +1,19 @@
 // 台本の形と、台本から「いつ・誰が・どこで・何をしているか」を計算する部分。
 // 1本の動画＝1つの Story。データだけを書けば、MoshimoVideo が動画にする。
-import { Action, actionPose, blendPose, ease, Pose } from "../people/actions";
+import {
+  Action,
+  actionPose,
+  ARMS_WHILE_WALKING,
+  blendPose,
+  ease,
+  Pose,
+  walkWith,
+} from "../people/actions";
+import { HoldItem } from "../people/Person";
 import { BODIES, heightOf, SEAT_H } from "../people/bodies";
 import { Expression } from "../people/Face";
 import { Look } from "../people/looks";
-import { SetName } from "../sets";
+import { Era, SetName } from "../sets";
 import { Shot, Spot } from "./camera";
 import { FPS } from "./theme";
 
@@ -26,12 +35,17 @@ export type Act = {
   hide?: boolean; // 画面から消す
   spoon?: "hand" | "none"; // スプーンを持たせる／なくす
   pick?: string; // この人の落としたスプーンを拾って返す（do: "pickup" と一緒に使う）
+  hold?: HoldItem; // 右手に持つ物（phone・cup・pencil・cane。none で手放す）。書かなければ前の場面のまま
+  speed?: number; // 歩く速さの倍率（1＝ふつう、0.35＝とてもゆっくり）
+  at?: [number, number]; // 歩かずに、この位置へ瞬間移動（場面が飛んだとき）
 };
 
 export type Beat = {
   kind?: "open" | "choice" | "story" | "stamp" | "ask" | "message";
   message?: string; // kind: "message" のカードの文（手書き風。ナレーションが読む）
   tint?: "sepia" | "none"; // 画面の色味（思い出はセピア）。書かなければ前の beat のまま
+  era?: Era; // 部屋の家具の時代（past＝40年前、now＝今）。書かなければ前の beat のまま
+  cut?: boolean; // 前の場面から、色味とカメラをなめらかに変えずにパッと切り替える
   narration?: string; // ナレーション（字幕）
   line?: { who: string; text: string }; // セリフ（吹き出し）
   thought?: { who: string; text: string }; // 心の声（雲形の吹き出し。口は動かない）
@@ -60,7 +74,12 @@ export type VoiceManifest = {
 export type Series = "moshimo" | "kandou";
 
 /** セットに置く小物（家具） */
-export type Prop = { type: "table" | "chair"; at: [number, number]; facing?: number };
+export type Prop = {
+  type: "table" | "chair" | "dishes" | "notebook";
+  at: [number, number];
+  facing?: number;
+  era?: Era;
+};
 
 export type Story = {
   series?: Series;
@@ -91,7 +110,10 @@ const MIN_SEC: Record<NonNullable<Beat["kind"]>, number> = {
 const TIME_JUMP_SEC = 1.0;
 
 const textOf = (b: Beat) =>
-  (b.narration ?? "") + (b.line?.text ?? "") + (b.thought?.text ?? "") + (b.message ?? "");
+  (b.narration ?? "") +
+  (b.line?.text ?? "") +
+  (b.thought?.text ?? "") +
+  (b.message ?? "");
 
 const GAP = 6; // 声と声のあいだ [フレーム]
 const TAIL = 0.6; // 最後の声のあとの余白 [秒]
@@ -99,7 +121,15 @@ const TAIL = 0.6; // 最後の声のあとの余白 [秒]
 /** beat の中で、声（と字幕・吹き出し）が始まるフレーム */
 const textStartOf = (b: Beat) =>
   (b.time ? 30 : 0) +
-  (b.kind === "stamp" ? 5 : b.kind === "open" ? 6 : b.kind === "ask" ? 4 : b.kind === "message" ? 10 : 0);
+  (b.kind === "stamp"
+    ? 5
+    : b.kind === "open"
+      ? 6
+      : b.kind === "ask"
+        ? 4
+        : b.kind === "message"
+          ? 10
+          : 0);
 
 export type TimedPart = VoicePart & { at: number; frames: number };
 
@@ -169,7 +199,8 @@ export const clockAt = (beats: Timed[], index: number) => {
 
 /** その beat での色味（前の beat から引き継ぐ） */
 const tintOf = (beats: Beat[], index: number): number => {
-  for (let i = index; i >= 0; i--) if (beats[i].tint) return beats[i].tint === "sepia" ? 1 : 0;
+  for (let i = index; i >= 0; i--)
+    if (beats[i].tint) return beats[i].tint === "sepia" ? 1 : 0;
   return 0;
 };
 /** フレームでのセピアの強さ 0〜1（切り替わりは12フレームでふわっと） */
@@ -177,8 +208,14 @@ export const sepiaAt = (beats: Timed[], frame: number) => {
   const b = beatAt(beats, frame);
   const cur = tintOf(beats, b.index);
   const prev = b.index > 0 ? tintOf(beats, b.index - 1) : cur;
-  const k = ease((frame - b.start) / 12);
+  const k = b.cut ? 1 : ease((frame - b.start) / 12);
   return prev + (cur - prev) * k;
+};
+
+/** その beat での部屋の時代（前の beat から引き継ぐ） */
+export const eraAt = (beats: Beat[], index: number): Era => {
+  for (let i = index; i >= 0; i--) if (beats[i].era) return beats[i].era!;
+  return "now";
 };
 export const firstSepia = (beats: Beat[]) => tintOf(beats, 0);
 
@@ -202,13 +239,17 @@ type State = {
   face: Expression;
   hide: boolean;
   spoon: "hand" | "floor" | "none";
+  hold: HoldItem;
 };
 
 /** 座ったままの動作（次の場面でも座ったままにする） */
-const SEATED: Action[] = ["sit", "eat", "shakyeat", "drop", "pickup"];
+const SEATED: Action[] = ["sit", "eat", "shakyeat", "drop", "pickup", "write"];
 const restOf = (a: Action): Action => (SEATED.includes(a) ? "sit" : "idle");
 
-export type SpoonView = { state: "hand" | "fall" | "floor" | "none"; k: number };
+export type SpoonView = {
+  state: "hand" | "fall" | "floor" | "none";
+  k: number;
+};
 
 export type ActorFrame = {
   key: string;
@@ -221,6 +262,7 @@ export type ActorFrame = {
   head: number; // 頭の中心の高さ（吹き出し・カメラ用）
   talking: boolean;
   spoon: SpoonView;
+  hold: HoldItem;
 };
 
 const WALK_SPEED = 1.3; // [単位/秒]
@@ -237,6 +279,7 @@ const statesAt = (s: Story, beats: Timed[]) => {
       face: "normal",
       hide: false,
       spoon: a.spoon ? "hand" : "none",
+      hold: "none",
     };
   const starts: Record<string, State>[] = [];
   let cur = first;
@@ -244,7 +287,7 @@ const statesAt = (s: Story, beats: Timed[]) => {
     starts.push(cur);
     const next: Record<string, State> = {};
     const endPos = (k: string): [number, number] =>
-      b.acts?.[k]?.to ?? [cur[k].x, cur[k].z];
+      b.acts?.[k]?.to ?? b.acts?.[k]?.at ?? [cur[k].x, cur[k].z];
     for (const [k, st] of Object.entries(cur)) {
       const act = b.acts?.[k];
       const to = act?.to;
@@ -256,18 +299,24 @@ const statesAt = (s: Story, beats: Timed[]) => {
           : to
             ? angleTo([st.x, st.z], to)
             : st.facing);
+      const place = to ?? act?.at;
       next[k] = {
-        x: to ? to[0] : st.x,
-        z: to ? to[1] : st.z,
+        x: place ? place[0] : st.x,
+        z: place ? place[1] : st.z,
         facing,
         action: act?.do ?? restOf(st.action),
         face: act?.face ?? st.face,
         hide: act?.hide ?? st.hide,
-        spoon: act?.spoon ?? (act?.do === "drop" && st.spoon === "hand" ? "floor" : st.spoon),
+        spoon:
+          act?.spoon ??
+          (act?.do === "drop" && st.spoon === "hand" ? "floor" : st.spoon),
+        hold: act?.hold ?? st.hold,
       };
     }
     // 拾って返す：pick に書かれた人のスプーンは、その人の手に戻る
-    for (const a of Object.values(b.acts ?? {})) if (a.pick && next[a.pick]?.spoon === "floor") next[a.pick].spoon = "hand";
+    for (const a of Object.values(b.acts ?? {}))
+      if (a.pick && next[a.pick]?.spoon === "floor")
+        next[a.pick].spoon = "hand";
     cur = next;
   }
   starts.push(cur); // 最後の beat の終わり
@@ -297,21 +346,27 @@ export const actorsAt = (
       talking &&
       (!linePart ||
         (local >= linePart.at && local < linePart.at + linePart.frames));
-    let x = st.x;
-    let z = st.z;
+    let x = act.at ? act.at[0] : st.x;
+    let z = act.at ? act.at[1] : st.z;
     let facing = starts[b.index + 1][key].facing;
     const seated = SEATED.includes(st.action);
     let action: Action = act.do ?? (seated ? "sit" : talking ? "talk" : "idle");
     // 歩いて移動
+    let walking = false;
+    const speed = act.speed ?? 1;
     if (act.to) {
       const dist = Math.hypot(act.to[0] - st.x, act.to[1] - st.z);
-      const walkF = Math.max(1, Math.round((dist / WALK_SPEED) * FPS));
+      const walkF = Math.max(
+        1,
+        Math.round((dist / (WALK_SPEED * speed)) * FPS),
+      );
       const k = Math.min(1, local / walkF);
       x = st.x + (act.to[0] - st.x) * k;
       z = st.z + (act.to[1] - st.z) * k;
       if (k < 1) {
-        action = "walk";
+        walking = true;
         facing = angleTo([st.x, st.z], act.to);
+        if (!act.do || !ARMS_WHILE_WALKING.includes(act.do)) action = "walk";
       }
     }
     // 前の beat の動作から なめらかに切り替える
@@ -319,7 +374,12 @@ export const actorsAt = (
       b.index > 0
         ? beatAction(beats[b.index - 1], key, starts[b.index - 1][key])
         : action;
-    let pose = actionPose(action, local);
+    // ゆっくり歩くときは足の運びもゆっくり。手をつなぐ・運ぶは歩きながらその腕に
+    let pose = walking
+      ? action === "walk"
+        ? actionPose("walk", local * speed)
+        : walkWith(action, local * speed)
+      : actionPose(action, local);
     if (prevAction !== action && local < 8) {
       const prevB = beats[b.index - 1];
       pose = blendPose(
@@ -339,9 +399,15 @@ export const actorsAt = (
       pose,
       face: act.face ?? st.face,
       hide: act.hide ?? st.hide,
-      head: heightOf(body) - body.head / 2 + pose.lift + pose.sit * Math.max(0, SEAT_H - body.legLen), // 座ると座面の高さまで上がる
+      head:
+        heightOf(body) -
+        body.head / 2 +
+        pose.lift +
+        pose.sit * Math.max(0, SEAT_H - body.legLen), // 座ると座面の高さまで上がる
       talking,
       spoon: spoonView(b, key, st, local),
+      // 持つ物：電話・スマホを見る動作のときは自動でスマホ
+      hold: action === "phone" ? "phone" : (act.hold ?? st.hold),
     };
   });
 };
@@ -349,18 +415,33 @@ export const actorsAt = (
 const beatAction = (b: Timed, key: string, st: State): Action => {
   const act = b.acts?.[key];
   if (act?.to) return "idle";
-  return act?.do ?? (SEATED.includes(st.action) ? "sit" : b.line?.who === key ? "talk" : "idle");
+  return (
+    act?.do ??
+    (SEATED.includes(st.action) ? "sit" : b.line?.who === key ? "talk" : "idle")
+  );
 };
 
 /** スプーンの見え方：落とす動作の最中は落下、拾う動作の途中で手に戻る */
-const spoonView = (b: Timed, key: string, st: State, local: number): SpoonView => {
+const spoonView = (
+  b: Timed,
+  key: string,
+  st: State,
+  local: number,
+): SpoonView => {
   const act = b.acts?.[key];
   if (act?.spoon) return { state: act.spoon, k: 0 };
   if (act?.do === "drop" && st.spoon === "hand") {
     const k = Math.min(1, Math.max(0, (local - 3) / 12));
-    return local < 3 ? { state: "hand", k: 0 } : k < 1 ? { state: "fall", k } : { state: "floor", k: 1 };
+    return local < 3
+      ? { state: "hand", k: 0 }
+      : k < 1
+        ? { state: "fall", k }
+        : { state: "floor", k: 1 };
   }
-  if (st.spoon === "floor" && Object.values(b.acts ?? {}).some((a) => a.pick === key)) {
+  if (
+    st.spoon === "floor" &&
+    Object.values(b.acts ?? {}).some((a) => a.pick === key)
+  ) {
     return local < 20 ? { state: "floor", k: 1 } : { state: "hand", k: 0 };
   }
   return { state: st.spoon, k: 0 };
@@ -377,7 +458,7 @@ export const spotsAt = (
   const out: Record<string, Spot> = {};
   for (const [k, a] of Object.entries(s.cast)) {
     const st = starts[index][k];
-    const to = b.acts?.[k]?.to;
+    const to = b.acts?.[k]?.to ?? b.acts?.[k]?.at;
     const body = BODIES[a.look.body];
     const hidden = b.acts?.[k]?.hide ?? st.hide;
     out[k] = {

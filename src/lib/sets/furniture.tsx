@@ -36,12 +36,18 @@ export const Monitor: React.FC<P> = (g) => (
   </G>
 );
 
-export const Sofa: React.FC<P & { w?: number; color?: string }> = ({ w = 2.0, color = "#5C7FA3", ...g }) => (
+export const Sofa: React.FC<P & { w?: number; color?: string; floral?: boolean }> = ({ w = 2.0, color = "#5C7FA3", floral, ...g }) => (
   <G {...g}>
     <Box p={[0, 0.22, 0]} s={[w, 0.44, 0.85]} c={color} />
     <Box p={[0, 0.62, -0.33]} s={[w, 0.5, 0.2]} c={color} />
     <Box p={[-w / 2 + 0.1, 0.52, 0]} s={[0.2, 0.3, 0.85]} c={color} />
     <Box p={[w / 2 - 0.1, 0.52, 0]} s={[0.2, 0.3, 0.85]} c={color} />
+    {/* 花柄（40年前のソファ） */}
+    {floral
+      ? Array.from({ length: 14 }).map((_, k) => (
+          <Box key={k} p={[-w / 2 + 0.2 + (k % 7) * ((w - 0.4) / 6), 0.5 + Math.floor(k / 7) * 0.2, -0.22]} s={[0.07, 0.07, 0.01]} c={k % 2 ? "#F2C14E" : "#F28E8E"} />
+        ))
+      : null}
   </G>
 );
 
@@ -95,14 +101,27 @@ export const Rug: React.FC<P & { w?: number; d?: number; color?: string }> = ({ 
 );
 
 /** 壁に付けるもの（窓・ボード類）は、壁の面に平行に置く（r で向きを合わせる） */
-export const Window: React.FC<P & { w?: number; h?: number }> = ({ w = 1.4, h = 1.2, ...g }) => (
+/** 時刻（0時からの分）から窓の外の色：朝・昼＝水色、夕方＝オレンジ、夜＝紺 */
+export const skyColor = (minutes: number) => {
+  const h = ((minutes / 60) % 24 + 24) % 24;
+  if (h < 5 || h >= 19.5) return { sky: "#24324F", low: "#33456B" };
+  if (h < 6.5) return { sky: "#F2B8A0", low: "#F7D3B8" };
+  if (h < 16) return { sky: "#A9D8F5", low: "#C8E8FA" };
+  if (h < 18) return { sky: "#F4A261", low: "#F7C08A" };
+  return { sky: "#6B5B95", low: "#8C78B0" };
+};
+
+export const Window: React.FC<P & { w?: number; h?: number; minutes?: number }> = ({ w = 1.4, h = 1.2, minutes = 600, ...g }) => {
+  const c = skyColor(minutes);
+  return (
   <G {...g}>
     <Box p={[0, 0, 0]} s={[w + 0.12, h + 0.12, 0.06]} c="#F4F4F4" />
-    <Box p={[0, 0, 0.02]} s={[w, h, 0.04]} c="#A9D8F5" />
-    <Box p={[0, -h * 0.2, 0.035]} s={[w, h * 0.35, 0.02]} c="#C8E8FA" />
+    <Box p={[0, 0, 0.02]} s={[w, h, 0.04]} c={c.sky} />
+    <Box p={[0, -h * 0.2, 0.035]} s={[w, h * 0.35, 0.02]} c={c.low} />
     <Box p={[0, 0, 0.05]} s={[0.05, h, 0.03]} c="#F4F4F4" />
   </G>
-);
+  );
+};
 
 export const Board: React.FC<P & { w?: number; h?: number; color?: string; frame?: string }> = ({ w = 2.6, h = 1.2, color = "#2F5D46", frame = "#8A6240", ...g }) => (
   <G {...g}>
@@ -141,3 +160,71 @@ export const WallClock: React.FC<P & { minutes?: number }> = ({ minutes = 600, .
     </G>
   );
 };
+
+/** 箱型のテレビ（40年前） */
+export const CrtTV: React.FC<P> = (g) => (
+  <G {...g}>
+    <Box p={[0, 0.22, 0]} s={[1.0, 0.44, 0.5]} c={WOOD_D} />
+    <Box p={[0, 0.78, -0.05]} s={[0.8, 0.66, 0.6]} c="#6E6A63" />
+    <Box p={[-0.08, 0.8, 0.26]} s={[0.52, 0.44, 0.02]} c="#3E4A44" />
+    <Box p={[0.3, 0.88, 0.26]} s={[0.08, 0.08, 0.03]} c="#C9B28C" />
+    <Box p={[0.3, 0.72, 0.26]} s={[0.08, 0.08, 0.03]} c="#C9B28C" />
+    <Box p={[-0.1, 1.15, -0.05]} s={[0.02, 0.3, 0.02]} r={[0, 0, 0.5]} c="#999" />
+    <Box p={[0.1, 1.15, -0.05]} s={[0.02, 0.3, 0.02]} r={[0, 0, -0.5]} c="#999" />
+  </G>
+);
+
+/** 壁のカレンダー（今日の日に赤い丸） */
+export const Calendar: React.FC<P> = (g) => (
+  <G {...g}>
+    <Box p={[0, 0, 0]} s={[0.5, 0.62, 0.02]} c="#FAFAFA" />
+    <Box p={[0, 0.25, 0.012]} s={[0.5, 0.12, 0.01]} c="#C0392B" />
+    {Array.from({ length: 28 }).map((_, k) => (
+      <Box key={k} p={[-0.18 + (k % 7) * 0.06, 0.12 - Math.floor(k / 7) * 0.09, 0.012]} s={[0.035, 0.035, 0.006]} c={k === 17 ? "#C0392B" : "#9AA0A8"} />
+    ))}
+  </G>
+);
+
+/** 玄関：たたき・靴箱・マット・靴（ドアの前に置く。r でドアの向きに合わせる） */
+export const Genkan: React.FC<P> = (g) => (
+  <G {...g}>
+    <Box p={[0, 0.005, 0.55]} s={[1.3, 0.03, 1.1]} c="#8E8A84" />
+    <Box p={[0, 0.006, 1.25]} s={[0.9, 0.02, 0.3]} c="#7C9A6B" />
+    <Box p={[0.85, 0.45, 0.4]} s={[0.4, 0.9, 0.8]} c={WOOD} />
+    <Box p={[0.65, 0.45, 0.4]} s={[0.01, 0.8, 0.7]} c={WOOD_D} />
+    {[-0.25, 0.1].map((x) => (
+      <group key={x}>
+        <Box p={[x, 0.04, 0.55]} s={[0.12, 0.07, 0.26]} c="#3A2A1E" />
+        <Box p={[x + 0.14, 0.04, 0.55]} s={[0.12, 0.07, 0.26]} c="#3A2A1E" />
+      </group>
+    ))}
+  </G>
+);
+
+/** 食卓の上の茶わん・お皿・はし（h＝食卓の高さ） */
+export const Dishes: React.FC<P & { h?: number; n?: number }> = ({ h = 0.58, n = 2, ...g }) => (
+  <G {...g}>
+    {Array.from({ length: n }).map((_, k) => {
+      const x = (k - (n - 1) / 2) * 0.42;
+      return (
+        <group key={k} position={[x, h, -0.1]}>
+          <Box p={[0, 0.012, 0.05]} s={[0.24, 0.02, 0.24]} c="#F4F1EA" />
+          <Box p={[-0.1, 0.045, -0.12]} s={[0.12, 0.07, 0.12]} c="#C0392B" />
+          <Box p={[0.12, 0.03, -0.12]} s={[0.11, 0.05, 0.11]} c="#F4F1EA" />
+          <Box p={[0.16, 0.01, 0.06]} s={[0.012, 0.012, 0.2]} c="#7A5230" />
+        </group>
+      );
+    })}
+  </G>
+);
+
+/** 食卓の上のノート（開いたまま） */
+export const Notebook: React.FC<P & { h?: number }> = ({ h = 0.58, ...g }) => (
+  <G {...g}>
+    <Box p={[-0.11, h + 0.008, 0]} s={[0.21, 0.012, 0.28]} c="#FAFAFA" r={[0, 0, 0.04]} />
+    <Box p={[0.11, h + 0.008, 0]} s={[0.21, 0.012, 0.28]} c="#FAFAFA" r={[0, 0, -0.04]} />
+    {[-0.08, -0.03, 0.02, 0.07].map((z) => (
+      <Box key={z} p={[0.11, h + 0.016, z]} s={[0.16, 0.002, 0.006]} c="#9AA0A8" />
+    ))}
+  </G>
+);

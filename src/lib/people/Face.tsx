@@ -2,7 +2,7 @@
 import React from "react";
 import { Ball, INK, Pill, Ring } from "./Shape";
 
-export type Expression = "normal" | "happy" | "angry" | "sad" | "surprised" | "sly" | "worried" | "smile" | "sleepy";
+export type Expression = "normal" | "happy" | "angry" | "sad" | "surprised" | "sly" | "worried" | "smile" | "sleepy" | "cry";
 
 export const EXPRESSIONS: { id: Expression; label: string }[] = [
   { id: "normal", label: "ふつう" },
@@ -14,6 +14,7 @@ export const EXPRESSIONS: { id: Expression; label: string }[] = [
   { id: "worried", label: "困る" },
   { id: "smile", label: "作り笑い" },
   { id: "sleepy", label: "眠い" },
+  { id: "cry", label: "泣く" },
 ];
 
 const EYE = INK;
@@ -50,7 +51,8 @@ export const Face: React.FC<{
   glasses?: boolean;
   mustache?: string; // ひげの色
   old?: boolean;
-}> = ({ s, expression: ex, mouth, blink, blush, glasses, mustache, old }) => {
+  mole?: boolean; // 左目の下のほくろ（親子の手がかりなどに）
+}> = ({ s, expression: ex, mouth, blink, blush, glasses, mustache, old, mole }) => {
   const R = s / 2;
   const ex2 = 0.34; // 目の左右の位置
   const ey = 0.02; // 目の高さ
@@ -76,7 +78,7 @@ export const Face: React.FC<{
       );
     }
     const big = ex === "surprised";
-    const h = big ? 0.2 : ex === "sly" ? 0.09 : ex === "sad" ? 0.13 : 0.16; // 縦の大きさ
+    const h = big ? 0.2 : ex === "sly" ? 0.09 : ex === "sad" || ex === "cry" ? 0.13 : 0.16; // 縦の大きさ
     const w = big ? 0.12 : 0.1;
     return (
       <At key={side} R={R} x={x} y={ey + (ex === "sly" ? -0.03 : 0)}>
@@ -87,7 +89,7 @@ export const Face: React.FC<{
   });
 
   // ---- まゆ（+ で内側が下がる） ----
-  const tilt = { normal: 0, happy: -0.12, angry: 0.45, sad: -0.35, surprised: -0.05, sly: 0.2, worried: -0.4, smile: -0.32, sleepy: -0.1 }[ex];
+  const tilt = { normal: 0, happy: -0.12, angry: 0.45, sad: -0.35, surprised: -0.05, sly: 0.2, worried: -0.4, smile: -0.32, sleepy: -0.1, cry: -0.45 }[ex];
   const browY = ex === "surprised" ? 0.33 : ex === "sleepy" ? 0.22 : 0.27;
   const brows = [-1, 1].map((side) => {
     const raise = ex === "sly" && side === 1 ? 0.05 : 0;
@@ -122,7 +124,7 @@ export const Face: React.FC<{
         <Pill rad={0.02 * R} len={0.13 * R} p={[0.05 * R, 0, 0]} r={[0, 0, Math.PI / 2 + 0.35]} c={EYE} line={false} flat />
       </At>
     );
-  } else if (ex === "sad" || ex === "worried" || ex === "angry") {
+  } else if (ex === "sad" || ex === "worried" || ex === "angry" || ex === "cry") {
     // への字
     const k = ex === "angry" ? 0.4 : 0.3;
     m = (
@@ -152,6 +154,20 @@ export const Face: React.FC<{
       {eyes}
       {brows}
       {m}
+      {/* 涙（目の下からほおを伝う） */}
+      {ex === "cry"
+        ? [-1, 1].map((side) => (
+            <At key={`tear${side}`} R={R} x={side * (ex2 + 0.04)} y={-0.2} lift={0.008 * R}>
+              <Pill rad={0.035 * R} len={0.26 * R} c="#8FD3FF" line={false} flat />
+              <Ball rad={0.055 * R} p={[0, -0.15 * R, 0]} s={[1, 1.25, 0.6]} c="#8FD3FF" line={false} flat seg={12} />
+            </At>
+          ))
+        : null}
+      {mole ? (
+        <At R={R} x={0.27} y={-0.15} lift={0.003 * R}>
+          <Ball rad={0.045 * R} s={[1, 1, 0.5]} c="#3A2A24" line={false} flat seg={10} />
+        </At>
+      ) : null}
       {blush || ex === "happy" || ex === "smile" ? (
         [-1, 1].map((side) => (
           <At key={side} R={R} x={side * 0.5} y={-0.16}>

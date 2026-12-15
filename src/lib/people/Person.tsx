@@ -22,7 +22,39 @@ export type PersonProps = {
    * スプーン：hand＝右手に持つ、fall＝手から床へ落ちている途中（k は 0→1）、floor＝足元の床に落ちている
    */
   spoon?: { state: "hand" | "fall" | "floor" | "none"; k: number };
+  /** 右手に持つ物（スプーン以外）。電話・スマホを見る動作のときは書かなくてもスマホを持つ */
+  hold?: HoldItem;
 };
+
+export type HoldItem = "phone" | "cup" | "pencil" | "cane" | "none";
+
+/** 手に持つ小物（右手の先が原点。腕の向きに沿って y がマイナス＝指先の方向） */
+const Held: React.FC<{ item: HoldItem; reach: number }> = ({ item, reach }) => {
+  switch (item) {
+    case "phone":
+      return (
+        <group position={[0, -0.02, 0.05]} rotation={[-1.3, 0, 0]}>
+          <Pill rad={0.035} len={0.16} s={[1, 1, 0.35]} c="#2B2F38" />
+          <Ball rad={1} s={[0.026, 0.06, 0.006]} p={[0, 0, 0.012]} c="#7FB8E6" line={false} flat />
+        </group>
+      );
+    case "cup":
+      return <Cyl top={0.05} bottom={0.042} h={0.1} p={[0, -0.03, 0.06]} c="#F4F1EA" />;
+    case "pencil":
+      return <Cyl top={0.01} bottom={0.01} h={0.14} p={[0, -0.04, 0.03]} r={[-1.0, 0, 0]} c="#F2B134" />;
+    case "cane":
+      // 手から床までの杖（腕が下を向いているとき床に届く長さ）
+      return (
+        <group>
+          <Pill rad={0.022} len={reach} p={[0, -reach / 2, 0.03]} c="#7A5230" />
+          <Pill rad={0.022} len={0.1} p={[0, 0.02, 0.06]} r={[Math.PI / 2, 0, 0]} c="#7A5230" />
+        </group>
+      );
+    default:
+      return null;
+  }
+};
+
 
 /** スプーン（柄＋丸い先） */
 const Spoon: React.FC<{ p?: Vec3; r?: Vec3 }> = ({ p, r }) => (
@@ -40,7 +72,7 @@ const shade = (hex: string, k: number) => {
 
 const HEAD_WIDE = 1.06; // 頭は少し横長（おもち型）
 
-export const Person: React.FC<PersonProps> = ({ look, pose = REST, expression = "normal", position = [0, 0, 0], facing = 0, frame = 0, seed = 0, shadow = true, spoon }) => {
+export const Person: React.FC<PersonProps> = ({ look, pose = REST, expression = "normal", position = [0, 0, 0], facing = 0, frame = 0, seed = 0, shadow = true, spoon, hold = "none" }) => {
   const b = BODIES[look.body];
   const s = b.head;
   const R = s / 2;
@@ -160,6 +192,11 @@ export const Person: React.FC<PersonProps> = ({ look, pose = REST, expression = 
                 <Pill rad={armR} len={b.armLen} p={[0, -b.armLen / 2 + armR, 0]} c={shortSleeve ? look.skin : look.topColor} />
                 {shortSleeve ? <Pill rad={armR * 1.3} len={b.armLen * 0.45} p={[0, -b.armLen * 0.12, 0]} c={look.topColor} /> : null}
                 <Ball rad={armR * 1.3} p={[0, -b.armLen + armR * 0.9, 0]} c={look.skin} />
+                {side === -1 && hold !== "none" ? (
+                  <group position={[0, -b.armLen + armR * 0.6, 0]}>
+                    <Held item={hold} reach={Math.max(0.2, hipY + shoulderY - b.armLen)} />
+                  </group>
+                ) : null}
                 {side === -1 && spoon?.state === "hand" ? <Spoon p={[0, -b.armLen + armR * 0.2, armR * 1.4]} r={[-1.2, 0, 0]} /> : null}
               </group>
             ))}
@@ -171,8 +208,8 @@ export const Person: React.FC<PersonProps> = ({ look, pose = REST, expression = 
                 {look.hair !== "long" && look.hair !== "bob" ? (
                   [-1, 1].map((side) => <Ball key={`ear${side}`} rad={R * 0.16} s={[0.6, 1, 0.9]} p={[side * R * 0.98, -R * 0.05, -R * 0.05]} c={look.skin} />)
                 ) : null}
-                <Face s={s} expression={expression} mouth={pose.mouth} blink={blink} blush={b.female || kid} glasses={look.glasses} mustache={look.mustache ? look.hairColor : undefined} old={old} />
-                <Hair s={s} style={look.hair} color={look.hairColor} cap={look.cap} />
+                <Face s={s} expression={expression} mouth={pose.mouth} blink={blink} blush={b.female || kid} glasses={look.glasses} mustache={look.mustache ? look.hairColor : undefined} old={old} mole={look.mole} />
+                <Hair s={s} style={look.hair} color={look.hairColor} cap={look.cap} cowlick={look.cowlick} />
               </group>
             </group>
           </group>

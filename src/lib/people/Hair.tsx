@@ -6,7 +6,7 @@ import { Ball, Cyl, Pill } from "./Shape";
 
 const TIE = "#E8475F"; // 髪ゴム
 
-export const Hair: React.FC<{ s: number; style: HairStyle; color: string; cap?: string }> = ({ s, style, color: c, cap }) => {
+export const Hair: React.FC<{ s: number; style: HairStyle; color: string; cap?: string; cowlick?: boolean }> = ({ s, style, color: c, cap, cowlick }) => {
   const R = s / 2;
   // かぶせる球：大きさ k、上へ up、後ろへ back（R に対する割合）
   const bowl = (k: number, up: number, back: number, sc: [number, number, number] = [1, 1, 1], key = "bowl") => (
@@ -72,6 +72,13 @@ export const Hair: React.FC<{ s: number; style: HairStyle; color: string; cap?: 
   return (
     <group>
       {parts}
+      {/* アホ毛（頭のてっぺんでくるっとはねた毛） */}
+      {cowlick && !cap ? (
+        <group position={[0.08 * R, 1.12 * R, 0.05 * R]} rotation={[0.2, 0, -0.5]}>
+          <Pill rad={R * 0.045} len={R * 0.42} p={[0, 0.16 * R, 0]} c={c} />
+          <Pill rad={R * 0.04} len={R * 0.24} p={[0.08 * R, 0.36 * R, 0]} r={[0, 0, -1.2]} c={c} />
+        </group>
+      ) : null}
       {cap ? (
         <group>
           {/* 上にずらした平たい球なので、顔（まゆより下）は隠れない */}

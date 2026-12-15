@@ -55,7 +55,11 @@ export type Action =
   | "eat" // 座って食べる（スプーンを口へ）
   | "shakyeat" // 座って、手を震わせながら食べる
   | "drop" // 座ったまま、手からスプーンを落とす
-  | "pickup"; // 座ったまま、かがんで床の物を拾う
+  | "pickup" // 座ったまま、かがんで床の物を拾う
+  | "write" // 座って書く（宿題）
+  | "carry" // 両手で物を胸の前に持つ（歩くと、持ったまま歩く）
+  | "crouch" // 立ったまま、しゃがんで目線を下げる
+  | "holdhand"; // 片手を横へ差し出す（となりの人と手をつなぐ。歩くと、つないだまま歩く）
 
 export const ACTIONS: { id: Action; label: string }[] = [
   { id: "idle", label: "立つ" },
@@ -84,6 +88,10 @@ export const ACTIONS: { id: Action; label: string }[] = [
   { id: "shakyeat", label: "震えて食べる" },
   { id: "drop", label: "落とす" },
   { id: "pickup", label: "拾う" },
+  { id: "write", label: "書く" },
+  { id: "carry", label: "運ぶ" },
+  { id: "crouch", label: "しゃがむ" },
+  { id: "holdhand", label: "手をつなぐ" },
 ];
 
 const S = Math.sin;
@@ -187,6 +195,20 @@ export const actionPose = (a: Action, t: number): Pose => {
       const k = ease(t / 14) - ease((t - 24) / 14);
       return pose({ sit: 1, torso: [0.75 * k, 0, 0], head: [0.25 * k, 0, 0], armR: [-0.5 + 0.55 * k, 0, 0.15 * k], armL: [-0.55, 0, 0.05] });
     }
+    case "write": {
+      // 鉛筆を小さく動かす。頭は手元を見る
+      return pose({ sit: 1, armR: [-1.0 + S(t * 0.9) * 0.06, 0, -0.35 + S(t * 0.6) * 0.06], armL: [-0.85, 0, -0.2], head: [0.35, 0, S(t * 0.05) * 0.04], torso: [0.12, 0, 0] });
+    }
+    case "carry":
+      // 両手で胸の前に持つ。こぼさないよう少し前かがみで、手元を見る
+      return pose({ lift: breath, armL: [-1.15, 0, -0.3], armR: [-1.15, 0, -0.3], head: [0.25, 0, 0], torso: [0.08, 0, 0] });
+    case "crouch": {
+      // 前かがみに腰を落とし、顔は前（相手の目線）へ
+      const k = ease(t / 12);
+      return pose({ lift: -0.06 * k, torso: [0.55 * k, 0, 0], head: [-0.4 * k, 0, 0], legL: [-0.5 * k, 0, 0], legR: [-0.5 * k, 0, 0], armL: [-0.4 * k, 0, 0.1], armR: [-0.4 * k, 0, 0.1] });
+    }
+    case "holdhand":
+      return pose({ lift: breath, armR: [-0.35, 0, 0.55], head: [0, -0.15, 0] });
     case "sit":
       return pose({ sit: 1, armL: [-0.55, 0, 0.04], armR: [-0.55, 0, 0.04], lift: breath * 0.5 });
   }
@@ -226,3 +248,11 @@ export const timeline = (steps: [number, Action][], frame: number, blend = 8): P
 };
 
 export { ease };
+
+/** 歩きながら別の動作の腕をする（手をつないで歩く・持って歩く）。脚と上下動は歩き、腕と頭はその動作 */
+export const ARMS_WHILE_WALKING: Action[] = ["carry", "holdhand"];
+export const walkWith = (a: Action, t: number): Pose => {
+  const w = actionPose("walk", t);
+  const x = actionPose(a, t);
+  return { ...w, armL: x.armL, armR: x.armR, head: x.head, torso: x.torso };
+};

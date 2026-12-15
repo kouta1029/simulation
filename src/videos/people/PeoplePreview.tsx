@@ -102,7 +102,7 @@ export const ACTIONS_DURATION = 180;
 export const Actions: React.FC = () => {
   const frame = useCurrentFrame();
   const zoom = 145;
-  const cols = 4;
+  const cols = 5;
   const colW = W / cols;
   const rowH = 290;
   const top0 = 150;
@@ -128,7 +128,17 @@ export const Actions: React.FC = () => {
                   <Box p={[0, SEAT_H + 0.3, -b.torsoD / 2 - 0.06]} s={[b.torsoW + 0.1, 0.6, 0.06]} c="#9B6A3C" />
                 </group>
               ) : null}
-              <Person look={BASE_LOOKS[bt]} pose={actionPose(a.id, frame)} expression={expression} facing={-0.5} frame={frame} seed={i} position={pos} />
+              <Person
+                look={BASE_LOOKS[bt]}
+                pose={actionPose(a.id, frame)}
+                expression={expression}
+                facing={-0.5}
+                frame={frame}
+                seed={i}
+                position={pos}
+                hold={a.id === "carry" ? "cup" : a.id === "write" ? "pencil" : "none"}
+                spoon={["eat", "shakyeat"].includes(a.id) ? { state: "hand", k: 0 } : undefined}
+              />
             </group>
           );
         })}

@@ -2,7 +2,10 @@
 // 人物は床の中央あたり（x: -2〜2, z: -1〜2）に立たせると見やすい。
 import React from "react";
 import { Box } from "../people/Box";
-import { Board, Chair, Desk, Door, LowTable, Monitor, Plant, Rug, Shelf, Sofa, TV, WallClock, Window } from "./furniture";
+import { Board, Calendar, Chair, CrtTV, Desk, Door, Genkan, LowTable, Monitor, Plant, Rug, Shelf, Sofa, TV, WallClock, Window } from "./furniture";
+
+/** 時代（部屋の家具が変わる）。past＝40年前、now＝今 */
+export type Era = "past" | "now";
 
 export type SetName = "room" | "office" | "classroom";
 export const SET_LABELS: Record<SetName, string> = { room: "部屋", office: "オフィス", classroom: "教室" };
@@ -29,16 +32,19 @@ const Shell: React.FC<{ floor: string; wall: string; wall2?: string; line?: stri
 
 const R_LEFT = Math.PI / 2; // 左の壁に付けるものの向き
 
-const Room: React.FC<{ clock: number }> = ({ clock }) => (
+const Room: React.FC<{ clock: number; era: Era }> = ({ clock, era }) => (
   <group>
     <Shell floor="#C79A6B" wall="#F1E6D2" wall2="#E8DAC2" line="#B98D60" />
-    <Window p={[-1.2, 1.65, BACK + 0.03]} w={1.8} h={1.3} />
-    <Window p={[LEFT + 0.03, 1.65, -0.6]} r={R_LEFT} w={1.4} h={1.3} />
+    <Window p={[-1.2, 1.65, BACK + 0.03]} w={1.8} h={1.3} minutes={clock} />
+    <Window p={[LEFT + 0.03, 1.65, -0.6]} r={R_LEFT} w={1.4} h={1.3} minutes={clock} />
     <Shelf p={[2.6, 0, BACK + 0.2]} w={1.2} h={1.8} />
-    <Sofa p={[-1.0, 0, -2.55]} w={2.2} />
-    <Rug p={[-0.6, 0, -0.9]} w={3.2} d={2.2} />
+    {/* 時代で変わる家具（時計・食卓・窓は同じ物） */}
+    {era === "past" ? <Sofa p={[-1.0, 0, -2.55]} w={2.2} color="#B07A55" floral /> : <Sofa p={[-1.0, 0, -2.55]} w={2.2} />}
+    <Rug p={[-0.6, 0, -0.9]} w={3.2} d={2.2} color={era === "past" ? "#C9A27A" : "#D9C6A5"} />
     <LowTable p={[-0.9, 0, -1.3]} />
-    <TV p={[LEFT + 0.35, 0, 1.4]} r={R_LEFT} />
+    {era === "past" ? <CrtTV p={[LEFT + 0.4, 0, 1.4]} r={R_LEFT} /> : <TV p={[LEFT + 0.35, 0, 1.4]} r={R_LEFT} />}
+    <Calendar p={[1.9, 1.55, BACK + 0.04]} />
+    <Genkan p={[LEFT + 0.02, 0, -2.4]} r={R_LEFT} />
     <Plant p={[0.8, 0, BACK + 0.35]} />
     <WallClock p={[1.0, 2.3, BACK + 0.04]} minutes={clock} />
     <Door p={[LEFT + 0.04, 0, -2.4]} r={R_LEFT} />
@@ -58,7 +64,7 @@ const Office: React.FC<{ clock: number }> = ({ clock }) => (
   <group>
     <Shell floor="#8E98A8" wall="#EEF1F5" wall2="#E3E8EF" />
     {[-2.8, -0.6, 1.6, 3.6].map((x) => (
-      <Window key={x} p={[x, 1.7, BACK + 0.03]} w={1.6} h={1.5} />
+      <Window key={x} p={[x, 1.7, BACK + 0.03]} w={1.6} h={1.5} minutes={clock} />
     ))}
     <Board p={[LEFT + 0.03, 1.5, -0.2]} r={R_LEFT} w={2.2} h={1.1} color="#FAFAFA" frame="#B8BEC8" />
     <OfficeDesk p={[-3.0, 0, -2.4]} />
@@ -85,7 +91,7 @@ const Classroom: React.FC<{ clock: number }> = ({ clock }) => (
     <Box p={[0.2, 0.15, BACK + 0.9]} s={[4.6, 0.3, 1.2]} c="#A57E57" />
     <Desk p={[0.2, 0.3, BACK + 0.9]} w={1.2} d={0.6} h={0.75} color="#9A7550" />
     {[-1.6, -0.2, 1.2].map((z) => (
-      <Window key={z} p={[LEFT + 0.03, 1.7, z]} r={R_LEFT} w={1.2} h={1.4} />
+      <Window key={z} p={[LEFT + 0.03, 1.7, z]} r={R_LEFT} w={1.2} h={1.4} minutes={clock} />
     ))}
     {[-3.4, -2.4, 2.6, 3.6].flatMap((x) => [-1.4, -0.3, 0.8].map((z) => <StudentDesk key={`${x}${z}`} p={[x, 0, z]} />))}
     <WallClock p={[3.2, 2.4, BACK + 0.04]} minutes={clock} />
@@ -94,10 +100,10 @@ const Classroom: React.FC<{ clock: number }> = ({ clock }) => (
 );
 
 /** clock：壁の時計の時刻（0時からの分） */
-export const SetScene: React.FC<{ name: SetName; clock?: number }> = ({ name, clock = 600 }) => {
+export const SetScene: React.FC<{ name: SetName; clock?: number; era?: Era }> = ({ name, clock = 600, era = "now" }) => {
   switch (name) {
     case "room":
-      return <Room clock={clock} />;
+      return <Room clock={clock} era={era} />;
     case "office":
       return <Office clock={clock} />;
     case "classroom":

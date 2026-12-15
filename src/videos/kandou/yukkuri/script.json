@@ -29,6 +29,21 @@
         0.45,
         -0.05
       ]
+    },
+    {
+      "type": "dishes",
+      "at": [
+        0.05,
+        0.62
+      ]
+    },
+    {
+      "type": "notebook",
+      "at": [
+        -0.35,
+        0.45
+      ],
+      "era": "past"
     }
   ],
   "cast": {
@@ -40,7 +55,8 @@
         "top": "hoodie",
         "topColor": "#3E8ED0",
         "bottom": "shorts",
-        "bottomColor": "#2F3B52"
+        "bottomColor": "#2F3B52",
+        "cowlick": true
       },
       "at": [
         -0.35,
@@ -59,7 +75,8 @@
         "topColor": "#8C7B5A",
         "bottom": "pants",
         "bottomColor": "#4A4A4A",
-        "scarf": "#D7263D"
+        "scarf": "#D7263D",
+        "mole": true
       },
       "at": [
         0.45,
@@ -76,7 +93,8 @@
         "topColor": "#2E3A55",
         "accentColor": "#3E8ED0",
         "bottom": "pants",
-        "bottomColor": "#2E3A55"
+        "bottomColor": "#2E3A55",
+        "cowlick": true
       },
       "at": [
         0.45,
@@ -95,7 +113,8 @@
         "bottom": "pants",
         "bottomColor": "#5B5B5B",
         "glasses": true,
-        "scarf": "#D7263D"
+        "scarf": "#D7263D",
+        "mole": true
       },
       "at": [
         -0.35,
@@ -109,15 +128,19 @@
     {
       "kind": "open",
       "tint": "sepia",
+      "era": "past",
+      "clock": "18:30",
       "shot": {
         "type": "wide"
       },
       "acts": {
         "kid": {
+          "hide": false,
           "do": "eat",
           "face": "happy"
         },
         "dad": {
+          "hide": false,
           "do": "sit",
           "face": "happy"
         },
@@ -165,22 +188,9 @@
       }
     },
     {
-      "narration": "何度落としても、父は笑った。",
-      "shot": {
-        "type": "wide"
-      },
-      "acts": {
-        "kid": {
-          "do": "eat",
-          "face": "happy"
-        },
-        "dad": {
-          "face": "happy"
-        }
-      }
-    },
-    {
       "tint": "none",
+      "era": "now",
+      "clock": "19:00",
       "narration": "仕事に追われる、あなた。",
       "shot": {
         "type": "wide"
@@ -212,18 +222,6 @@
       "shot": {
         "type": "close",
         "who": "you"
-      },
-      "acts": {
-        "you": {
-          "face": "worried"
-        }
-      }
-    },
-    {
-      "narration": "手の震える、おじいさん。",
-      "shot": {
-        "type": "close",
-        "who": "old"
       }
     },
     {
@@ -265,44 +263,56 @@
     },
     {
       "tint": "sepia",
-      "line": {
-        "who": "dad",
-        "text": "ははは、ゆっくりでいい"
-      },
+      "era": "past",
+      "clock": "16:00",
+      "narration": "宿題は、いつも時間がかかった。",
       "shot": {
         "type": "two",
         "a": "kid",
         "b": "dad"
       },
       "acts": {
+        "kid": {
+          "hide": false,
+          "do": "write",
+          "hold": "pencil",
+          "face": "worried"
+        },
+        "dad": {
+          "hide": false,
+          "do": "sit",
+          "face": "normal"
+        },
         "you": {
           "hide": true
         },
         "old": {
           "hide": true
+        }
+      }
+    },
+    {
+      "line": {
+        "who": "dad",
+        "text": "ゆっくりでいいよ"
+      },
+      "acts": {
+        "dad": {
+          "face": "happy"
         },
         "kid": {
-          "hide": false,
-          "do": "drop",
-          "face": "surprised"
-        },
-        "dad": {
-          "hide": false,
-          "do": "pickup",
-          "pick": "kid",
           "face": "happy"
         }
       }
     },
     {
       "tint": "none",
-      "thought": {
-        "who": "you",
-        "text": "なんで、毎回…"
-      },
+      "era": "now",
+      "time": "朝",
+      "clock": "7:50",
+      "narration": "朝。あなたは、急いでいた。",
       "shot": {
-        "type": "close",
-        "who": "you"
+        "type": "wide"
       },
       "acts": {
         "kid": {
@@ -313,11 +323,266 @@
         },
         "you": {
           "hide": false,
-          "do": "sit",
-          "face": "angry"
+          "at": [
+            -3.4,
+            -1.3
+          ],
+          "do": "phone",
+          "face": "worried",
+          "facing": 1.2
         },
         "old": {
           "hide": false,
+          "at": [
+            -0.35,
+            0.1
+          ],
+          "do": "idle",
+          "hold": "cane",
+          "face": "normal",
+          "facing": -1.2
+        }
+      }
+    },
+    {
+      "clock": "7:56",
+      "line": {
+        "who": "you",
+        "text": "早くしてよ、遅れる！"
+      },
+      "acts": {
+        "you": {
+          "do": "angry",
+          "face": "angry"
+        },
+        "old": {
+          "to": [
+            -1.8,
+            -0.9
+          ],
+          "speed": 0.3,
+          "face": "worried"
+        }
+      }
+    },
+    {
+      "clock": "7:58",
+      "narration": "それ以上、速く歩けなかった。",
+      "shot": {
+        "type": "close",
+        "who": "old"
+      },
+      "acts": {
+        "you": {
+          "do": "crossarms",
+          "face": "angry"
+        },
+        "old": {
+          "to": [
+            -2.5,
+            -1.3
+          ],
+          "speed": 0.3,
+          "face": "sad"
+        }
+      }
+    },
+    {
+      "tint": "sepia",
+      "era": "past",
+      "clock": "15:00",
+      "narration": "こぼさないように、ゆっくり。",
+      "shot": {
+        "type": "wide"
+      },
+      "acts": {
+        "kid": {
+          "hide": false,
+          "at": [
+            1.7,
+            1.3
+          ],
+          "to": [
+            0.5,
+            1.15
+          ],
+          "speed": 0.4,
+          "do": "carry",
+          "hold": "cup",
+          "face": "worried"
+        },
+        "dad": {
+          "hide": false,
+          "at": [
+            -0.6,
+            1.2
+          ],
+          "do": "crouch",
+          "face": "happy",
+          "lookAt": "kid"
+        },
+        "you": {
+          "hide": true
+        },
+        "old": {
+          "hide": true
+        }
+      }
+    },
+    {
+      "line": {
+        "who": "dad",
+        "text": "ゆっくりでいいよ"
+      },
+      "shot": {
+        "type": "two",
+        "a": "dad",
+        "b": "kid"
+      },
+      "acts": {
+        "kid": {
+          "face": "happy"
+        }
+      }
+    },
+    {
+      "tint": "none",
+      "era": "now",
+      "clock": "19:00",
+      "line": {
+        "who": "old",
+        "text": "今日は、何曜日だったかな"
+      },
+      "shot": {
+        "type": "two",
+        "a": "old",
+        "b": "you"
+      },
+      "acts": {
+        "kid": {
+          "hide": true
+        },
+        "dad": {
+          "hide": true
+        },
+        "you": {
+          "hide": false,
+          "at": [
+            0.45,
+            -0.05
+          ],
+          "do": "sit",
+          "face": "normal",
+          "facing": -0.15
+        },
+        "old": {
+          "hide": false,
+          "at": [
+            -0.35,
+            -0.05
+          ],
+          "do": "sit",
+          "hold": "none",
+          "face": "normal",
+          "facing": 0.15
+        }
+      }
+    },
+    {
+      "line": {
+        "who": "you",
+        "text": "木曜だよ"
+      }
+    },
+    {
+      "line": {
+        "who": "old",
+        "text": "今日は、何曜日だったかな"
+      },
+      "acts": {
+        "old": {
+          "face": "worried"
+        }
+      }
+    },
+    {
+      "line": {
+        "who": "you",
+        "text": "さっきも言ったでしょ！"
+      },
+      "acts": {
+        "you": {
+          "face": "angry"
+        }
+      }
+    },
+    {
+      "time": "その夜",
+      "clock": "21:30",
+      "line": {
+        "who": "you",
+        "text": "はい…施設の空きが出たら"
+      },
+      "shot": {
+        "type": "group",
+        "who": [
+          "old",
+          "you"
+        ]
+      },
+      "acts": {
+        "you": {
+          "at": [
+            1.6,
+            1.0
+          ],
+          "do": "phone",
+          "face": "worried",
+          "facing": 0.6
+        },
+        "old": {
+          "do": "sit",
+          "face": "sad"
+        }
+      }
+    },
+    {
+      "line": {
+        "who": "you",
+        "text": "すぐに、お願いします"
+      }
+    },
+    {
+      "narration": "おじいさんは、聞こえないふりをした。",
+      "shot": {
+        "type": "close",
+        "who": "old"
+      }
+    },
+    {
+      "time": "数日後",
+      "clock": "19:00",
+      "thought": {
+        "who": "you",
+        "text": "なんで、毎回…"
+      },
+      "shot": {
+        "type": "two",
+        "a": "old",
+        "b": "you"
+      },
+      "acts": {
+        "you": {
+          "at": [
+            0.45,
+            -0.05
+          ],
+          "do": "sit",
+          "face": "angry",
+          "facing": -0.15,
+          "hold": "none"
+        },
+        "old": {
           "do": "drop",
           "face": "surprised"
         }
@@ -327,16 +592,6 @@
       "line": {
         "who": "you",
         "text": "もう自分で拾ってよ！"
-      },
-      "shot": {
-        "type": "two",
-        "a": "old",
-        "b": "you"
-      },
-      "acts": {
-        "you": {
-          "face": "angry"
-        }
       }
     },
     {
@@ -350,6 +605,7 @@
       },
       "acts": {
         "old": {
+          "do": "sit",
           "face": "sad"
         }
       }
@@ -373,7 +629,9 @@
       }
     },
     {
+      "cut": true,
       "tint": "sepia",
+      "era": "past",
       "line": {
         "who": "dad",
         "text": "ゆっくりでいいよ"
@@ -383,35 +641,193 @@
         "who": "dad"
       },
       "acts": {
+        "kid": {
+          "hide": false,
+          "at": [
+            -0.35,
+            -0.05
+          ],
+          "do": "sit",
+          "hold": "none",
+          "spoon": "hand",
+          "face": "happy",
+          "facing": 0.15
+        },
+        "dad": {
+          "hide": false,
+          "at": [
+            0.45,
+            -0.05
+          ],
+          "do": "sit",
+          "face": "happy",
+          "facing": -0.15
+        },
         "you": {
           "hide": true
         },
         "old": {
           "hide": true
-        },
-        "kid": {
-          "hide": false,
-          "do": "sit",
-          "face": "happy",
-          "spoon": "hand"
-        },
-        "dad": {
-          "hide": false,
-          "do": "sit",
-          "face": "happy"
         }
       }
     },
     {
-      "narration": "40年前、同じ言葉をくれたのは、",
+      "cut": true,
+      "tint": "none",
+      "era": "now",
+      "narration": "あの時も。",
+      "shot": {
+        "type": "close",
+        "who": "you"
+      },
+      "acts": {
+        "kid": {
+          "hide": true
+        },
+        "dad": {
+          "hide": true
+        },
+        "you": {
+          "hide": false,
+          "face": "angry"
+        },
+        "old": {
+          "hide": false
+        }
+      }
+    },
+    {
+      "cut": true,
+      "tint": "sepia",
+      "era": "past",
+      "line": {
+        "who": "dad",
+        "text": "ゆっくりでいいよ"
+      },
       "shot": {
         "type": "two",
         "a": "kid",
         "b": "dad"
+      },
+      "acts": {
+        "kid": {
+          "hide": false,
+          "do": "write",
+          "hold": "pencil",
+          "face": "worried"
+        },
+        "dad": {
+          "hide": false
+        },
+        "you": {
+          "hide": true
+        },
+        "old": {
+          "hide": true
+        }
       }
     },
     {
+      "cut": true,
       "tint": "none",
+      "era": "now",
+      "narration": "あの時も。",
+      "shot": {
+        "type": "close",
+        "who": "old"
+      },
+      "acts": {
+        "kid": {
+          "hide": true
+        },
+        "dad": {
+          "hide": true
+        },
+        "you": {
+          "hide": false
+        },
+        "old": {
+          "hide": false,
+          "face": "sad"
+        }
+      }
+    },
+    {
+      "cut": true,
+      "tint": "sepia",
+      "era": "past",
+      "line": {
+        "who": "dad",
+        "text": "ゆっくりでいいよ"
+      },
+      "shot": {
+        "type": "two",
+        "a": "dad",
+        "b": "kid"
+      },
+      "acts": {
+        "kid": {
+          "hide": false,
+          "at": [
+            0.5,
+            1.15
+          ],
+          "do": "carry",
+          "hold": "cup",
+          "face": "worried",
+          "facing": -1.6
+        },
+        "dad": {
+          "hide": false,
+          "at": [
+            -0.6,
+            1.2
+          ],
+          "do": "crouch",
+          "face": "happy",
+          "facing": 1.6
+        },
+        "you": {
+          "hide": true
+        },
+        "old": {
+          "hide": true
+        }
+      }
+    },
+    {
+      "narration": "40年前、何度でも待ってくれたのは、",
+      "shot": {
+        "type": "two",
+        "a": "kid",
+        "b": "dad"
+      },
+      "acts": {
+        "kid": {
+          "at": [
+            -0.35,
+            -0.05
+          ],
+          "do": "eat",
+          "hold": "none",
+          "face": "happy",
+          "facing": 0.15
+        },
+        "dad": {
+          "at": [
+            0.45,
+            -0.05
+          ],
+          "do": "sit",
+          "face": "happy",
+          "facing": -0.15
+        }
+      }
+    },
+    {
+      "cut": true,
+      "tint": "none",
+      "era": "now",
       "narration": "この人だった。",
       "shot": {
         "type": "close",
@@ -426,12 +842,10 @@
         },
         "you": {
           "hide": false,
-          "do": "sit",
-          "face": "sad"
+          "face": "cry"
         },
         "old": {
           "hide": false,
-          "do": "sit",
           "face": "sad"
         }
       }
@@ -450,7 +864,7 @@
         "you": {
           "do": "pickup",
           "pick": "old",
-          "face": "smile"
+          "face": "cry"
         }
       }
     },
@@ -465,31 +879,116 @@
       },
       "acts": {
         "old": {
+          "face": "cry"
+        },
+        "you": {
           "do": "sit",
-          "face": "happy",
-          "spoon": "hand"
+          "face": "cry"
         }
       }
     },
     {
-      "seconds": 2.6,
+      "line": {
+        "who": "you",
+        "text": "すみません、施設の件は…"
+      },
       "shot": {
-        "type": "close",
-        "who": "old"
+        "type": "group",
+        "who": [
+          "old",
+          "you"
+        ]
+      },
+      "acts": {
+        "you": {
+          "at": [
+            1.6,
+            1.0
+          ],
+          "do": "phone",
+          "face": "smile",
+          "facing": 0.6
+        },
+        "old": {
+          "face": "surprised"
+        }
+      }
+    },
+    {
+      "line": {
+        "who": "you",
+        "text": "やめます。うちで暮らします"
       },
       "acts": {
         "old": {
-          "do": "eat",
+          "face": "cry"
+        }
+      }
+    },
+    {
+      "time": "翌朝",
+      "clock": "7:50",
+      "line": {
+        "who": "you",
+        "text": "ゆっくり行こう"
+      },
+      "shot": {
+        "type": "two",
+        "a": "old",
+        "b": "you"
+      },
+      "acts": {
+        "old": {
+          "at": [
+            -0.6,
+            0.3
+          ],
+          "do": "idle",
+          "hold": "cane",
+          "face": "happy",
+          "facing": -1.2
+        },
+        "you": {
+          "at": [
+            -0.6,
+            0.9
+          ],
+          "do": "crouch",
+          "hold": "none",
+          "face": "smile",
+          "facing": -0.4
+        }
+      }
+    },
+    {
+      "seconds": 7,
+      "narration": "急がなくて、いいんだ。",
+      "shot": {
+        "type": "wide"
+      },
+      "acts": {
+        "old": {
+          "to": [
+            -2.9,
+            -1.1
+          ],
+          "speed": 0.35,
           "face": "happy"
         },
         "you": {
-          "face": "smile"
+          "to": [
+            -2.9,
+            -0.55
+          ],
+          "speed": 0.35,
+          "do": "holdhand",
+          "face": "happy"
         }
       }
     },
     {
       "kind": "message",
-      "message": "ゆっくりでいいよ。\nあの日のあなたが、\nそう言ってくれたから。",
+      "message": "ゆっくりでいいよ。\nあの日のあなたが、\n何度もそう言ってくれたから。",
       "shot": {
         "type": "wide"
       }
@@ -501,7 +1000,7 @@
       }
     }
   ],
-  "description": "スプーンを落とすたびに、イライラしてしまう。\n手の震えるおじいさんに、あなたはつい声を荒らげた。\nでも、その人が小さくつぶやいた言葉を、あなたは知っていた――。\nこの物語はフィクションです。",
+  "description": "スプーンを落とすたびに、イライラしてしまう。\n歩くのが遅い。同じことを何度も聞く。\n手の震えるおじいさんに、あなたはつい声を荒らげた。\nでも、その人が小さくつぶやいた言葉を、あなたは知っていた――。\nこの物語はフィクションです。",
   "pinnedComment": "最後まで見てくれてありがとうございます。\n最近、「ゆっくりでいいよ」と言えなかった人はいますか？\nよかったらコメントで教えてください。",
   "thumbnailText": "ゆっくりでいいよ",
   "newAssets": []

@@ -3,7 +3,9 @@ import { loadFont as loadHand } from "@remotion/google-fonts/KleeOne";
 
 export const { fontFamily } = loadFont("normal", { weights: ["700", "900"] });
 /** 手書き風（感動ストーリーのメッセージカード） */
-export const { fontFamily: handFont } = loadHand("normal", { weights: ["600"] });
+export const { fontFamily: handFont } = loadHand("normal", {
+  weights: ["600"],
+});
 
 export const W = 1080;
 export const H = 1920;

@@ -30,11 +30,11 @@ const Keyword: React.FC<{ text: string }> = ({ text }) => (
 );
 
 /** 画面上部のタイトル。big=1 で冒頭の大きさ、0 で本編中の小さな見出し */
-export const TitleBar: React.FC<{ title: string; big: number; opacity?: number }> = ({
-  title,
-  big,
-  opacity = 1,
-}) => {
+export const TitleBar: React.FC<{
+  title: string;
+  big: number;
+  opacity?: number;
+}> = ({ title, big, opacity = 1 }) => {
   const size = interpolate(big, [0, 1], [46, 80]);
   return (
     <div
@@ -480,10 +480,19 @@ export const Credits: React.FC<{ names: string[]; opacity: number }> = ({
 // ---------- 感動ストーリー用 ----------
 
 /** 手書き風のメッセージカード（ゆっくり浮かび上がる） */
-export const MessageCard: React.FC<{ text: string; local: number }> = ({ text, local }) => {
+export const MessageCard: React.FC<{ text: string; local: number }> = ({
+  text,
+  local,
+}) => {
   const o = interpolate(local, [0, 18], [0, 1], clamp);
   return (
-    <div style={{ position: "absolute", inset: 0, background: `rgba(30,20,12,${0.45 * o})` }}>
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        background: `rgba(30,20,12,${0.45 * o})`,
+      }}
+    >
       <div
         style={{
           position: "absolute",
@@ -504,7 +513,8 @@ export const MessageCard: React.FC<{ text: string; local: number }> = ({ text, l
           textAlign: "center",
           whiteSpace: "pre-line",
           // 便せんの罫線
-          backgroundImage: "repeating-linear-gradient(transparent, transparent 90px, rgba(120,90,60,0.18) 91px, transparent 92px)",
+          backgroundImage:
+            "repeating-linear-gradient(transparent, transparent 90px, rgba(120,90,60,0.18) 91px, transparent 92px)",
         }}
       >
         {text}
@@ -514,10 +524,20 @@ export const MessageCard: React.FC<{ text: string; local: number }> = ({ text, l
 };
 
 /** 自由に答えられる問いかけ（A/Bなし） */
-export const AskFree: React.FC<{ ask: string; local: number; fadeOut: number }> = ({ ask, local, fadeOut }) => {
+export const AskFree: React.FC<{
+  ask: string;
+  local: number;
+  fadeOut: number;
+}> = ({ ask, local, fadeOut }) => {
   const o = interpolate(local, [0, 12], [0, 1], clamp) * (1 - fadeOut);
   return (
-    <div style={{ position: "absolute", inset: 0, background: `rgba(30,20,12,${0.5 * o})` }}>
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        background: `rgba(30,20,12,${0.5 * o})`,
+      }}
+    >
       <div
         style={{
           position: "absolute",
@@ -565,7 +585,8 @@ export const Vignette: React.FC<{ amount: number }> = ({ amount }) => (
       position: "absolute",
       inset: 0,
       opacity: amount,
-      background: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(60,35,10,0.55) 100%)",
+      background:
+        "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(60,35,10,0.55) 100%)",
       pointerEvents: "none",
     }}
   />

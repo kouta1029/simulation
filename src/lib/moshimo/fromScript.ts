@@ -76,7 +76,9 @@ const TOPS: TopStyle[] = [
 ];
 const BOTTOMS: BottomStyle[] = ["pants", "shorts", "skirt"];
 const KINDS = ["open", "choice", "story", "stamp", "ask", "message"];
-const PROPS = ["table", "chair"];
+const PROPS = ["table", "chair", "dishes", "notebook"];
+const HOLDS = ["phone", "cup", "pencil", "cane", "none"];
+const ERAS = ["past", "now"];
 const SHOTS = ["wide", "two", "group", "close", "over"];
 const ACTION_IDS = ACTIONS.map((a) => a.id as string);
 const FACE_IDS = EXPRESSIONS.map((e) => e.id as string);
@@ -191,8 +193,21 @@ export const fromScript = (
         hide: a.hide as boolean | undefined,
         spoon: a.spoon as "hand" | "none" | undefined,
         pick: a.pick as string | undefined,
+        hold: a.hold as Act["hold"],
+        speed: a.speed as number | undefined,
+        at: a.at as [number, number] | undefined,
       };
       if (a.pick !== undefined) who(a.pick, `${at}.acts.${k}.pick`);
+      if (a.hold !== undefined)
+        need(
+          HOLDS.includes(String(a.hold)),
+          `${at}.acts.${k}.hold：「${String(a.hold)}」はありません（${HOLDS.join(" / ")}）`,
+        );
+      if (a.speed !== undefined)
+        need(
+          typeof a.speed === "number" && a.speed > 0,
+          `${at}.acts.${k}.speed：0より大きい数にしてください`,
+        );
     }
     return {
       ...b,
@@ -217,6 +232,11 @@ export const fromScript = (
       `props[${i}].type：「${p.type}」はありません（${PROPS.join(" / ")}）`,
     );
   beats.forEach((b, i) => {
+    if (b.era !== undefined)
+      need(
+        ERAS.includes(b.era),
+        `beats[${i}].era：「${b.era}」はありません（past / now）`,
+      );
     if (b.kind === "message")
       need(
         Boolean(b.message),

@@ -21,6 +21,16 @@
 - 小物：`scarf`（マフラーの色）、スプーン（cast の `spoon: true`、acts の `spoon`・`pick`）
 - 動作：`eat`（食べる）・`shakyeat`（震えて食べる）・`drop`（スプーンを落とす）・`pickup`（座ったまま拾う）。座る系の動作のあとは座ったままになる
 
+## 長尺版で足した素材（台本で使える）
+- 表情：`cry`（泣く：涙の粒＋困ったまゆ）
+- 動作：`write`（座って書く）・`carry`（両手で持つ。歩くと持ったまま歩く）・`crouch`（しゃがんで目線を下げる）・`holdhand`（手を差し出す。歩くと手をつないだまま歩く）
+- 持つ物（acts の `hold`）：`phone`（電話・スマホを見る動作では自動）・`cup`・`pencil`・`cane`（杖）・`none`
+- 見た目の手がかり：`look` の `mole`（左目の下のほくろ）・`cowlick`（アホ毛）
+- 歩く速さ：acts の `speed`（0.3〜0.4 でとてもゆっくり）。瞬間移動：acts の `at`（場面が飛んだとき）
+- 背景：beat の `era`（`past`＝箱型テレビ・花柄ソファ／`now`）。窓の外は時計の時刻で朝・夕方・夜の色。部屋に玄関（ドアの前）とカレンダー
+- 小物：`props` に `dishes`（食器）・`notebook`（ノート）。props に `era` を書くとその時代だけ表示
+- `cut: true`：色味とカメラをなめらかに変えず、パッと切り替える（交互カット用）
+
 ## 作り方
 1. `src/videos/kandou/<名前>/script.json` を書く（`yukkuri` をまねる）。
 2. 声：`python3 scripts/moshimo_voice.py src/videos/kandou/<名前>/script.json <名前>`

@@ -16,13 +16,14 @@ import { ease } from "../people/actions";
 import { BODIES } from "../people/bodies";
 import { Person } from "../people/Person";
 import { SET_BG, SetScene } from "../sets";
-import { Chair, Desk } from "../sets/furniture";
+import { Chair, Desk, Dishes, Notebook } from "../sets/furniture";
 import { SEAT_H } from "../people/bodies";
 import { Cam, mixCam, project, pushIn, Shot, shotCam } from "./camera";
 import {
   actorsAt,
   beatAt,
   clockAt,
+  eraAt,
   firstSepia,
   partAt,
   sepiaAt,
@@ -106,7 +107,7 @@ const camAt = (
       b.index === 1 ? cams[0] : drift(b.index - 1, beats[b.index - 1].dur);
     if (b.time) {
       if (local < 8) cam = prevEnd; // 暗転のあいだに切り替える
-    } else if (local < MOVE && !isCut(bc[b.index - 1], bc[b.index])) {
+    } else if (local < MOVE && !b.cut && !isCut(bc[b.index - 1], bc[b.index])) {
       cam = mixCam(prevEnd, cam, ease(local / MOVE));
     }
   }
@@ -199,8 +200,16 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
           gl={{ preserveDrawingBuffer: true, antialias: true }}
         >
           <CameraRig cam={cam} />
-          <ambientLight intensity={1.5} />
-          <directionalLight position={[4, 8, 6]} intensity={2.0} />
+          {/* 感動ストーリーは少し暖かい光 */}
+          <ambientLight
+            intensity={1.5}
+            color={kandou ? "#FFF1E0" : "#FFFFFF"}
+          />
+          <directionalLight
+            position={[4, 8, 6]}
+            intensity={2.0}
+            color={kandou ? "#FFE6C7" : "#FFFFFF"}
+          />
           <directionalLight position={[-5, 4, -2]} intensity={0.5} />
           <SetScene
             name={story.set}
@@ -208,26 +217,26 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
               beats,
               b.time && local < 8 ? Math.max(0, b.index - 1) : b.index,
             )}
+            era={eraAt(story.beats, b.index)}
           />
-          {(story.props ?? []).map((p, i) =>
-            p.type === "table" ? (
-              <Desk
-                key={i}
-                p={[p.at[0], 0, p.at[1]]}
-                r={p.facing ?? 0}
-                w={1.5}
-                d={0.75}
-                h={0.58}
-              />
-            ) : (
-              <Chair
-                key={i}
-                p={[p.at[0], 0, p.at[1]]}
-                r={p.facing ?? 0}
-                h={SEAT_H}
-              />
-            ),
-          )}
+          {(story.props ?? [])
+            .filter((p) => !p.era || p.era === eraAt(story.beats, b.index))
+            .map((p, i) => {
+              const at: [number, number, number] = [p.at[0], 0, p.at[1]];
+              const r = p.facing ?? 0;
+              switch (p.type) {
+                case "table":
+                  return (
+                    <Desk key={i} p={at} r={r} w={1.5} d={0.75} h={0.58} />
+                  );
+                case "chair":
+                  return <Chair key={i} p={at} r={r} h={SEAT_H} />;
+                case "dishes":
+                  return <Dishes key={i} p={at} r={r} h={0.58} />;
+                case "notebook":
+                  return <Notebook key={i} p={at} r={r} h={0.58} />;
+              }
+            })}
           {actors
             .filter((a) => !a.hide)
             .map((a, i) => (
@@ -241,6 +250,7 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
                 frame={frame}
                 seed={i * 13 + 5}
                 spoon={a.spoon}
+                hold={a.hold}
               />
             ))}
         </ThreeCanvas>
