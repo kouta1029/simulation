@@ -248,8 +248,8 @@
         "old": {
           "hide": false,
           "at": [
-            -0.35,
-            0.1
+            -1.1,
+            0.0
           ],
           "do": "idle",
           "hold": "cane",
@@ -324,12 +324,12 @@
         "kid": {
           "hide": false,
           "at": [
-            1.7,
-            1.3
+            1.8,
+            1.6
           ],
           "to": [
-            0.5,
-            1.15
+            0.55,
+            1.55
           ],
           "speed": 0.4,
           "do": "carry",
@@ -339,8 +339,8 @@
         "dad": {
           "hide": false,
           "at": [
-            -0.6,
-            1.2
+            -0.45,
+            1.6
           ],
           "do": "crouch",
           "face": "happy",
@@ -494,10 +494,10 @@
           "intonation": 0.8,
           "tailDown": true
         }
-      }
+      },
+      "bgm": "off"
     },
     {
-      "bgm": "off",
       "seconds": 1.6,
       "shot": {
         "type": "close",
@@ -595,8 +595,8 @@
         "kid": {
           "hide": false,
           "at": [
-            0.5,
-            1.15
+            0.55,
+            1.55
           ],
           "do": "carry",
           "hold": "cup",
@@ -606,8 +606,8 @@
         "dad": {
           "hide": false,
           "at": [
-            -0.6,
-            1.2
+            -0.45,
+            1.6
           ],
           "do": "crouch",
           "face": "happy",

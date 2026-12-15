@@ -230,16 +230,15 @@ export const eraAt = (beats: Beat[], index: number): Era => {
 };
 export const firstSepia = (beats: Beat[]) => tintOf(beats, 0);
 
-/** フレームでのBGMの大きさの倍率 0〜1（bgm: "off" で6フレームで消え、"on" で20フレームかけて戻る） */
+/** フレームでのBGMの大きさの倍率 0〜1（bgm: "off" で場面の長さ〔最大2秒〕かけて消え、"on" で約1.5秒かけて戻る） */
 export const bgmLevel = (beats: Timed[], frame: number) => {
   let level = 1;
   for (const b of beats) {
     if (b.start > frame) break;
     if (!b.bgm) continue;
-    const k =
-      b.bgm === "off"
-        ? Math.min(1, (frame - b.start) / 6)
-        : Math.min(1, (frame - b.start) / 20);
+    // off：その場面の長さいっぱい（最大2秒）をかけて、なめらかに消す。on：約1.5秒かけて戻す
+    const span = b.bgm === "off" ? Math.min(b.dur, 60) : 45;
+    const k = ease((frame - b.start) / span);
     level = b.bgm === "off" ? level * (1 - k) : level + (1 - level) * k;
   }
   return level;
