@@ -940,23 +940,23 @@
       "acts": {
         "old": {
           "at": [
-            -0.6,
-            0.3
+            -1.15,
+            -0.05
           ],
           "do": "idle",
           "hold": "cane",
           "face": "happy",
-          "facing": -1.2
+          "facing": -0.3
         },
         "you": {
           "at": [
-            -0.6,
-            0.9
+            -1.85,
+            0.25
           ],
           "do": "crouch",
           "hold": "none",
           "face": "smile",
-          "facing": -0.4
+          "facing": 1.2
         }
       }
     },
@@ -969,16 +969,16 @@
       "acts": {
         "old": {
           "to": [
-            -2.9,
-            -1.1
+            -3.0,
+            -1.4
           ],
           "speed": 0.35,
           "face": "happy"
         },
         "you": {
           "to": [
-            -2.9,
-            -0.55
+            -3.35,
+            -0.95
           ],
           "speed": 0.35,
           "do": "holdhand",

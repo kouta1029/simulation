@@ -98,7 +98,11 @@ export const Caption: React.FC<{ text: string; local: number }> = ({
       textAlign: "center",
       fontFamily,
       fontWeight: 900,
-      fontSize: 52,
+      // 1行が長いときは、最後の1〜2文字だけが次の行に落ちないよう文字を小さくして1行に収める（下限40px）
+      fontSize: Math.max(
+        40,
+        Math.min(52, Math.floor((AREA_W * 0.95) / Math.max(...text.split("\n").map((l) => [...l].length)))),
+      ),
       lineHeight: 1.3,
       color: C.text,
       textShadow: `${C.outline}, ${C.shadow}`,
@@ -122,7 +126,7 @@ export const Bubble: React.FC<{
   thought?: boolean;
   minBottom?: number;
 }> = ({ x, y, name, text, local, you, thought, minBottom = 0 }) => {
-  const width = Math.min(620, 90 + text.length * 46);
+  const width = Math.min(720, 90 + text.length * 46);
   const left = Math.min(Math.max(x - width / 2, SAFE.left), SAFE.right - width);
   const minTop = SAFE.top + 150; // タイトルの下より上には出さない（吹き出しの下端は minTop+150 以上）
   const bottom = Math.max(y - 70, minTop + 150, minBottom);
@@ -507,7 +511,7 @@ export const MessageCard: React.FC<{ text: string; local: number }> = ({
           opacity: o,
           fontFamily: handFont,
           fontWeight: 600,
-          fontSize: 54,
+          fontSize: 48,
           lineHeight: 1.7,
           color: K.ink,
           textAlign: "center",
