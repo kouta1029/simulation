@@ -1,107 +1,71 @@
-// 髪型：頭（一辺 s の立方体、中心が原点）にかぶせる箱の組み合わせ
+// 髪型：頭（半径 R の球、中心が原点）より少し大きな球を後ろ上にずらしてかぶせ、
+// 髪型ごとの部品（しっぽ・おだんご・ツンツンなど）を足す。顔の前は自然に空く。
 import React from "react";
-import { Box } from "./Box";
 import { HairStyle } from "./looks";
+import { Ball, Cyl, Pill } from "./Shape";
+
+const TIE = "#E8475F"; // 髪ゴム
 
 export const Hair: React.FC<{ s: number; style: HairStyle; color: string; cap?: string }> = ({ s, style, color: c, cap }) => {
-  const e = s * 0.06; // 頭からはみ出す厚み
-  const top = s / 2 + e;
-  // 頭頂から fr の深さまで覆う（正面では前髪になる）
-  const capBox = (fr: number, k = "cap") => (
-    <Box key={k} p={[0, top - (fr + e) / 2, 0]} s={[s + 2 * e, fr + e, s + 2 * e]} c={c} />
+  const R = s / 2;
+  // かぶせる球：大きさ k、上へ up、後ろへ back（R に対する割合）
+  const bowl = (k: number, up: number, back: number, sc: [number, number, number] = [1, 1, 1], key = "bowl") => (
+    <Ball key={key} rad={R * k} p={[0, up * R, -back * R]} s={sc} c={c} seg={28} />
   );
-  // 後ろ：頭頂から y までの板
-  const back = (y: number, k = "back") => (
-    <Box key={k} p={[0, (top + y) / 2, -s / 2 - e / 2]} s={[s + 2 * e, top - y, e * 1.2]} c={c} />
-  );
-  // 横：頭頂から y まで、z1（前）〜後ろ端まで
-  const sides = (y: number, z1: number, k = "side") =>
-    [-1, 1].map((side) => (
-      <Box
-        key={`${k}${side}`}
-        p={[side * (s / 2 + e / 2), (top + y) / 2, (z1 + (-s / 2 - e)) / 2]}
-        s={[e * 1.2, top - y, z1 + s / 2 + e]}
-        c={c}
-      />
-    ));
 
   let parts: React.ReactNode[] = [];
   switch (style) {
     case "short":
-      parts = [capBox(s * 0.18), back(-s * 0.15), ...sides(s * 0.05, s * 0.12)];
+      parts = [bowl(1.05, 0.12, 0.12)];
       break;
     case "sidepart":
-      parts = [
-        capBox(s * 0.14),
-        <Box key="part" p={[-s * 0.12, s / 2 - s * 0.17, s / 2 + e / 2]} s={[s * 0.78, s * 0.12, e * 1.2]} c={c} />,
-        <Box key="vol" p={[s * 0.05, top + s * 0.03, 0]} s={[s * 0.95, s * 0.07, s * 0.9]} c={c} />,
-        back(-s * 0.15),
-        ...sides(s * 0.05, s * 0.1),
-      ];
+      // 横に流した前髪のふくらみ
+      parts = [bowl(1.05, 0.12, 0.12), <Ball key="f" rad={R * 0.42} p={[-0.32 * R, 0.62 * R, 0.5 * R]} s={[1.3, 0.55, 0.8]} r={[0, 0, 0.35]} c={c} />];
       break;
     case "spiky":
       parts = [
-        capBox(s * 0.17),
-        back(-s * 0.12),
-        ...sides(s * 0.05, s * 0.12),
-        ...[-0.3, -0.1, 0.1, 0.3].flatMap((x, i) => [
-          <Box key={`sp${i}`} p={[x * s, top + s * 0.06, s * 0.15]} s={[s * 0.2, s * 0.16, s * 0.2]} r={[0.4, 0, x * 1.4]} c={c} />,
-          <Box key={`sq${i}`} p={[x * s, top + s * 0.06, -s * 0.2]} s={[s * 0.2, s * 0.14, s * 0.2]} r={[-0.3, 0, x * 1.4]} c={c} />,
+        bowl(1.04, 0.1, 0.12),
+        ...[-0.5, -0.17, 0.17, 0.5].flatMap((x, i) => [
+          <Cyl key={`a${i}`} top={0} bottom={0.16 * R} h={0.42 * R} p={[x * R, 0.98 * R, 0.25 * R]} r={[0.5, 0, -x * 0.9]} c={c} seg={10} />,
+          <Cyl key={`b${i}`} top={0} bottom={0.16 * R} h={0.38 * R} p={[x * R, 0.9 * R, -0.35 * R]} r={[-0.5, 0, -x * 0.9]} c={c} seg={10} />,
         ]),
       ];
       break;
     case "buzz":
-      parts = [
-        <Box key="b" p={[0, s / 2 - s * 0.03, -s * 0.02]} s={[s + e * 0.6, s * 0.1, s + e * 0.4]} c={c} />,
-        <Box key="bb" p={[0, s * 0.15, -s / 2 - e * 0.2]} s={[s + e * 0.6, s * 0.6, e * 0.6]} c={c} />,
-      ];
+      parts = [bowl(1.02, 0.14, 0.14)];
       break;
     case "bald":
       // てっぺんは地肌、耳の上と後ろだけ髪
       parts = [
-        ...[-1, 1].map((side) => (
-          <Box key={`bs${side}`} p={[side * (s / 2 + e / 2), s * 0.08, -s * 0.18]} s={[e * 1.2, s * 0.28, s * 0.65]} c={c} />
-        )),
-        <Box key="bk" p={[0, s * 0.08, -s / 2 - e / 2]} s={[s + 2 * e, s * 0.28, e * 1.2]} c={c} />,
+        <Ball key="l" rad={R * 0.32} p={[-0.82 * R, 0.08 * R, -0.25 * R]} s={[0.6, 1, 1.2]} c={c} />,
+        <Ball key="r" rad={R * 0.32} p={[0.82 * R, 0.08 * R, -0.25 * R]} s={[0.6, 1, 1.2]} c={c} />,
+        <Ball key="b" rad={R * 0.5} p={[0, 0.02 * R, -0.72 * R]} s={[1.5, 0.7, 0.6]} c={c} />,
       ];
       break;
     case "bob":
-      parts = [capBox(s * 0.22), back(-s * 0.32), ...sides(-s * 0.32, s / 2 + e)];
+      parts = [bowl(1.09, 0.02, 0.16, [1.02, 1.08, 1])];
       break;
     case "long":
-      parts = [
-        capBox(s * 0.2),
-        back(-s * 1.15),
-        ...sides(-s * 0.6, s / 2 + e),
-      ];
+      parts = [bowl(1.08, 0.06, 0.15, [1.02, 1.04, 1]), <Pill key="back" rad={R * 0.72} len={R * 2.4} p={[0, -0.55 * R, -0.45 * R]} s={[1.2, 1, 0.55]} c={c} />];
       break;
     case "ponytail":
       parts = [
-        capBox(s * 0.17),
-        back(-s * 0.2),
-        ...sides(s * 0.0, s * 0.15),
-        <Box key="tie" p={[0, s * 0.12, -s / 2 - e * 2]} s={[s * 0.18, s * 0.12, s * 0.12]} c="#D8455B" />,
-        <Box key="tail" p={[0, -s * 0.25, -s / 2 - e * 2.6]} s={[s * 0.24, s * 0.65, s * 0.2]} r={[0.15, 0, 0]} c={c} />,
+        bowl(1.05, 0.12, 0.12),
+        <Ball key="tie" rad={R * 0.13} p={[0, 0.3 * R, -1.05 * R]} c={TIE} />,
+        <Pill key="tail" rad={R * 0.24} len={R * 1.1} p={[0, -0.12 * R, -1.18 * R]} r={[-0.25, 0, 0]} c={c} />,
       ];
       break;
     case "twintails":
       parts = [
-        capBox(s * 0.2),
-        back(-s * 0.2),
-        ...sides(s * 0.0, s * 0.15),
+        bowl(1.06, 0.1, 0.12),
         ...[-1, 1].flatMap((side) => [
-          <Box key={`tt${side}`} p={[side * (s / 2 + s * 0.17), -s * 0.12, -s * 0.12]} s={[s * 0.22, s * 0.6, s * 0.22]} r={[0, 0, side * 0.12]} c={c} />,
-          <Box key={`ti${side}`} p={[side * (s / 2 + s * 0.12), s * 0.18, -s * 0.12]} s={[s * 0.14, s * 0.12, s * 0.16]} c="#D8455B" />,
+          <Ball key={`t${side}`} rad={R * 0.12} p={[side * 0.92 * R, 0.25 * R, -0.25 * R]} c={TIE} />,
+          <Pill key={`p${side}`} rad={R * 0.22} len={R * 1.05} p={[side * 1.12 * R, -0.18 * R, -0.28 * R]} r={[0, 0, side * 0.25]} c={c} />,
         ]),
       ];
       break;
     case "bun":
-      parts = [
-        capBox(s * 0.13),
-        back(-s * 0.12),
-        ...sides(s * 0.08, s * 0.12),
-        <Box key="bun" p={[0, top + s * 0.1, -s * 0.22]} s={[s * 0.38, s * 0.28, s * 0.36]} c={c} />,
-      ];
+      parts = [bowl(1.04, 0.1, 0.12), <Ball key="bun" rad={R * 0.36} p={[0, 0.92 * R, -0.5 * R]} c={c} />];
       break;
   }
 
@@ -110,8 +74,9 @@ export const Hair: React.FC<{ s: number; style: HairStyle; color: string; cap?: 
       {parts}
       {cap ? (
         <group>
-          <Box p={[0, top + s * 0.02, 0]} s={[s + 2.6 * e, s * 0.26, s + 2.6 * e]} c={cap} />
-          <Box p={[0, top - s * 0.09, s / 2 + s * 0.2]} s={[s * 0.9, s * 0.05, s * 0.42]} c={cap} />
+          {/* 上にずらした平たい球なので、顔（まゆより下）は隠れない */}
+          <Ball rad={R * 1.08} p={[0, 0.6 * R, -0.04 * R]} s={[1, 0.55, 1]} c={cap} seg={28} />
+          <Cyl top={R * 0.62} bottom={R * 0.62} h={R * 0.06} p={[0, 0.42 * R, 0.8 * R]} s={[1, 1, 0.75]} r={[0.12, 0, 0]} c={cap} />
         </group>
       ) : null}
     </group>

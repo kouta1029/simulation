@@ -4,7 +4,7 @@ import { ThreeCanvas } from "@remotion/three";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { loadFont } from "@remotion/google-fonts/NotoSansJP";
 import { ACTIONS, actionPose, REST } from "../../lib/people/actions";
-import { BODIES, BODY_TYPES } from "../../lib/people/bodies";
+import { BODIES, BODY_TYPES, HEAD_SINK, SEAT_H } from "../../lib/people/bodies";
 import { EXPRESSIONS } from "../../lib/people/Face";
 import { BASE_LOOKS, makeLook, randomLook } from "../../lib/people/looks";
 import { Person } from "../../lib/people/Person";
@@ -104,7 +104,7 @@ export const Actions: React.FC = () => {
   const zoom = 145;
   const cols = 4;
   const colW = W / cols;
-  const rowH = 345;
+  const rowH = 290;
   const top0 = 150;
   const who = ["man", "woman", "boy", "girl", "grandpa", "grandma"] as const;
   return (
@@ -123,9 +123,9 @@ export const Actions: React.FC = () => {
               {a.id === "sit" ? (
                 // いす（座面の高さ＝脚の長さ）
                 <group position={pos} rotation={[0, -0.5, 0]}>
-                  <Box p={[0, b.legLen - 0.03, 0.02]} s={[b.torsoW + 0.1, 0.06, b.torsoD + 0.25]} c="#9B6A3C" />
-                  <Box p={[0, b.legLen / 2, 0.02]} s={[0.08, b.legLen, 0.08]} c="#7A5230" />
-                  <Box p={[0, b.legLen + 0.3, -b.torsoD / 2 - 0.06]} s={[b.torsoW + 0.1, 0.6, 0.06]} c="#9B6A3C" />
+                  <Box p={[0, SEAT_H - 0.03, 0.02]} s={[b.torsoW + 0.1, 0.06, b.torsoD + 0.25]} c="#9B6A3C" />
+                  <Box p={[0, SEAT_H / 2, 0.02]} s={[0.08, SEAT_H, 0.08]} c="#7A5230" />
+                  <Box p={[0, SEAT_H + 0.3, -b.torsoD / 2 - 0.06]} s={[b.torsoW + 0.1, 0.6, 0.06]} c="#9B6A3C" />
                 </group>
               ) : null}
               <Person look={BASE_LOOKS[bt]} pose={actionPose(a.id, frame)} expression={expression} facing={-0.5} frame={frame} seed={i} position={pos} />
@@ -133,7 +133,7 @@ export const Actions: React.FC = () => {
           );
         })}
       </Stage>
-      <Title text="基本動作 20種" />
+      <Title text={`基本動作 ${ACTIONS.length}種`} />
       {ACTIONS.map((a, i) => (
         <Label key={a.id} x={colW * ((i % cols) + 0.5)} y={top0 + Math.floor(i / cols) * rowH + 18} size={28}>
           {a.label}
@@ -176,7 +176,7 @@ export const Wardrobe: React.FC = () => {
 // ---------- 4. 表情 ----------
 export const Faces: React.FC = () => {
   const frame = useCurrentFrame();
-  const zoom = 215;
+  const zoom = 190;
   const rowsLooks = [
     makeLook("man", { glasses: false }),
     makeLook("woman"),
@@ -191,7 +191,7 @@ export const Faces: React.FC = () => {
         {rowsLooks.map((look, r) =>
           EXPRESSIONS.map((e, c) => {
             const b = BODIES[look.body];
-            const headY = b.legLen + b.torsoH + b.head / 2;
+            const headY = b.legLen + b.torsoH - HEAD_SINK + b.head / 2;
             const px = colW * (c + 0.5);
             const py = 380 + r * 400;
             const talk = e.id === "normal" && r === 0;
@@ -210,7 +210,7 @@ export const Faces: React.FC = () => {
           }),
         )}
       </ThreeCanvas>
-      <Title text="表情 7種" />
+      <Title text={`表情 ${EXPRESSIONS.length}種`} />
       {EXPRESSIONS.map((e, c) => (
         <Label key={e.id} x={colW * (c + 0.5)} y={190} size={28}>
           {e.label}

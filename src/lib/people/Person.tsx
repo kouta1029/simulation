@@ -1,12 +1,13 @@
-// ブロック人形の登場人物。体型（6種）＋見た目（髪・服・色）＋ポーズ＋表情で描く。
+// 登場人物：まるっこいアニメ調の人形。大きな球の頭＋楕円体の胴、短いカプセルの腕と脚、丸い手と靴。
+// 体型（6種）＋見た目（髪・服・色）＋ポーズ＋表情で描く。関節は肩・腰・首だけなので、角度を決めるだけで動く。
 // 原点は足元の中心。正面は +z 方向（facing で回す）。three の要素なので <ThreeCanvas> の中に置く。
 import React from "react";
-import { BODIES } from "./bodies";
-import { Box } from "./Box";
+import { Pose, REST, Vec3 } from "./actions";
+import { BODIES, HEAD_SINK, SEAT_H } from "./bodies";
 import { Expression, Face } from "./Face";
 import { Hair } from "./Hair";
 import { Look } from "./looks";
-import { Pose, REST, Vec3 } from "./actions";
+import { Ball, Cyl, Pill } from "./Shape";
 
 export type PersonProps = {
   look: Look;
@@ -22,149 +23,128 @@ export type PersonProps = {
 const shade = (hex: string, k: number) => {
   const n = parseInt(hex.slice(1), 16);
   const f = (v: number) => Math.max(0, Math.min(255, Math.round(v * k)));
-  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+  return `#${[f(n >> 16), f((n >> 8) & 255), f(n & 255)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 };
 
-/** 腕・脚のように、上から順に色の違う区間を積んだ棒（軸は上端） */
-const Limb: React.FC<{ w: number; d: number; parts: { len: number; c: string; grow?: number }[] }> = ({ w, d, parts }) => {
-  let y = 0;
-  return (
-    <>
-      {parts.map((p, i) => {
-        const g = p.grow ?? 0;
-        const node = <Box key={i} p={[0, y - p.len / 2, g / 2]} s={[w + g * 0.4, p.len, d + g]} c={p.c} />;
-        y -= p.len;
-        return node;
-      })}
-    </>
-  );
-};
+const HEAD_WIDE = 1.06; // 頭は少し横長（おもち型）
 
 export const Person: React.FC<PersonProps> = ({ look, pose = REST, expression = "normal", position = [0, 0, 0], facing = 0, frame = 0, seed = 0, shadow = true }) => {
   const b = BODIES[look.body];
   const s = b.head;
+  const R = s / 2;
   const old = look.body === "grandpa" || look.body === "grandma";
   const kid = look.body === "boy" || look.body === "girl";
   const top = look.top;
-  const skirt = look.bottom === "skirt" || top === "dress";
-  const skirtColor = top === "dress" ? look.topColor : look.bottomColor;
+  const dress = top === "dress";
+  const skirt = look.bottom === "skirt" || dress;
+  const H = b.torsoH;
+
+  // ---- 胴（楕円体）。y の高さでの前面の位置（服の飾りを貼る） ----
+  const ry = H * 0.58;
+  const cy = H * 0.5;
+  const frontZ = (y: number) => (b.torsoD / 2) * Math.sqrt(Math.max(0, 1 - ((y - cy) / ry) ** 2));
 
   // ---- 腕：袖の長さは服で決まる ----
-  const hand = Math.min(b.armW * 1.0, b.armLen * 0.25);
-  const sleeve = top === "tshirt" || top === "dress" ? b.armLen * 0.35 : b.armLen - hand;
-  const sleeveColor = top === "apron" ? look.topColor : look.topColor;
-  const armParts = [
-    { len: sleeve, c: sleeveColor },
-    ...(top === "suit" ? [{ len: 0.03, c: "#F4F4F4" }] : []),
-    { len: b.armLen - sleeve - (top === "suit" ? 0.03 : 0), c: look.skin },
-  ];
+  const shortSleeve = top === "tshirt" || dress;
+  const armR = b.armW / 2;
 
-  // ---- 脚：ズボン・半ズボン・スカート（スカートの下は素足＋くつ下） ----
-  const shoeH = b.legLen * 0.16;
-  const rest = b.legLen - shoeH;
-  const legParts =
-    look.bottom === "pants" && top !== "dress"
-      ? [{ len: rest, c: look.bottomColor }, { len: shoeH, c: look.shoeColor, grow: 0.04 }]
-      : look.bottom === "shorts" && top !== "dress"
-        ? [{ len: rest * 0.42, c: look.bottomColor, grow: 0.01 }, { len: rest * 0.38, c: look.skin }, { len: rest * 0.2, c: "#F2F2F2" }, { len: shoeH, c: look.shoeColor, grow: 0.04 }]
-        : [{ len: rest * 0.75, c: old ? shade(look.bottomColor, 0.7) : look.skin }, { len: rest * 0.25, c: old ? shade(look.bottomColor, 0.7) : "#F2F2F2" }, { len: shoeH, c: look.shoeColor, grow: 0.04 }];
-  const skirtLen = b.legLen * (old ? 0.78 : kid ? 0.5 : 0.62);
+  // ---- 脚 ----
+  const legR = b.legW / 2;
+  const legColor = look.bottom === "pants" && !dress ? look.bottomColor : old ? shade(look.bottomColor, 0.7) : look.skin;
+  const shorts = look.bottom === "shorts" && !dress;
+  const skirtColor = dress ? look.topColor : look.bottomColor;
+  const skirtLen = b.legLen * (old ? 0.85 : kid ? 0.6 : 0.7) + H * 0.2;
 
   // ---- 姿勢 ----
   const sitK = pose.sit;
-  const hipY = b.legLen; // 座るときは同じ高さのまま脚を前へ（いすの高さ＝脚の長さ）
-  const legX = b.torsoW / 2 - b.legW / 2 - 0.005;
-  const armX = b.torsoW / 2 + b.armW / 2 + 0.005;
-  const shoulderY = b.torsoH - b.armW / 2;
+  const hipY = b.legLen + sitK * Math.max(0, SEAT_H - b.legLen); // 座ると座面の高さへ（子供は足がぶらぶら）
+  const legX = b.torsoW * 0.22;
+  const armX = b.torsoW / 2 - armR * 0.3;
+  const shoulderY = H * 0.8;
   const legRot = (r: Vec3, side: number): Vec3 => [r[0] - (Math.PI / 2) * sitK, r[1] * side, r[2] * side];
   const armRot = (r: Vec3, side: number): Vec3 => [r[0], r[1] * side, r[2] * side];
   const blink = (frame + seed * 41) % 110 < 4;
 
-  // ---- 服の前面の飾り ----
-  const fz = b.torsoD / 2 + 0.004;
+  // ---- 服の前面の飾り（胴の表面に平たい形を貼る） ----
+  const at = (y: number, out = 0): Vec3 => [0, y, frontZ(y) + out];
+  const flat = (rx: number, ryy: number): [number, number, number] => [rx, ryy, 0.02];
   const front: React.ReactNode[] = [];
   if (top === "suit") {
     front.push(
-      <Box key="shirt" p={[0, b.torsoH * 0.78, fz]} s={[b.torsoW * 0.3, b.torsoH * 0.44, 0.008]} c="#F4F4F4" />,
-      <Box key="tie" p={[0, b.torsoH * 0.7, fz + 0.006]} s={[b.torsoW * 0.09, b.torsoH * 0.5, 0.008]} c={look.accentColor} />,
-      <Box key="btn" p={[b.torsoW * 0.06, b.torsoH * 0.32, fz]} s={[0.025, 0.025, 0.01]} c={shade(look.topColor, 0.6)} />,
+      <Ball key="shirt" rad={1} s={flat(b.torsoW * 0.17, H * 0.26)} p={at(H * 0.8, -0.012)} c="#F7F7F7" line={false} />,
+      <Ball key="knot" rad={b.torsoW * 0.045} p={at(H * 0.9, 0.005)} c={look.accentColor} line={false} />,
+      <Pill key="tie" rad={b.torsoW * 0.04} len={H * 0.36} p={at(H * 0.7, 0.004)} c={look.accentColor} line={false} />,
+      ...[0.42, 0.24].map((k) => <Ball key={`b${k}`} rad={0.016} p={at(H * k, 0.002)} c={shade(look.topColor, 0.55)} line={false} flat />),
     );
   } else if (top === "hoodie") {
     front.push(
-      <Box key="pocket" p={[0, b.torsoH * 0.22, fz]} s={[b.torsoW * 0.62, b.torsoH * 0.24, 0.012]} c={shade(look.topColor, 0.85)} />,
-      <Box key="s1" p={[-b.torsoW * 0.1, b.torsoH * 0.75, fz]} s={[0.018, b.torsoH * 0.3, 0.008]} c={look.accentColor} />,
-      <Box key="s2" p={[b.torsoW * 0.1, b.torsoH * 0.75, fz]} s={[0.018, b.torsoH * 0.3, 0.008]} c={look.accentColor} />,
-      <Box key="hood" p={[0, b.torsoH * 0.95, -b.torsoD / 2 - 0.03]} s={[b.torsoW * 0.8, b.torsoH * 0.22, 0.08]} c={shade(look.topColor, 0.9)} />,
+      <Pill key="hood" rad={H * 0.13} len={b.torsoW * 0.75} p={[0, H * 0.93, -b.torsoD * 0.28]} r={[0, 0, Math.PI / 2]} c={shade(look.topColor, 0.9)} />,
+      ...[-1, 1].map((x) => <Pill key={`s${x}`} rad={0.01} len={H * 0.26} p={[x * b.torsoW * 0.09, H * 0.74, frontZ(H * 0.74) + 0.004]} c={look.accentColor} line={false} flat />),
+      <Ball key="pocket" rad={1} s={flat(b.torsoW * 0.28, H * 0.11)} p={at(H * 0.3, -0.006)} c={shade(look.topColor, 0.82)} line={false} />,
     );
   } else if (top === "cardigan") {
     front.push(
-      <Box key="inner" p={[0, b.torsoH / 2, fz]} s={[b.torsoW * 0.26, b.torsoH, 0.008]} c={look.accentColor} />,
-      ...[0.25, 0.5, 0.75].map((k) => <Box key={`b${k}`} p={[b.torsoW * 0.17, b.torsoH * k, fz + 0.004]} s={[0.025, 0.025, 0.01]} c={shade(look.topColor, 0.55)} />),
+      <Ball key="inner" rad={1} s={flat(b.torsoW * 0.12, H * 0.45)} p={at(H * 0.55, -0.012)} c={look.accentColor} line={false} />,
+      ...[0.72, 0.52, 0.32].map((k) => <Ball key={`b${k}`} rad={0.018} p={[b.torsoW * 0.13, H * k, frontZ(H * k) - 0.002]} c={shade(look.topColor, 0.5)} line={false} flat />),
     );
   } else if (top === "apron") {
     front.push(
-      <Box key="apron" p={[0, b.torsoH * 0.4, fz + 0.004]} s={[b.torsoW * 0.78, b.torsoH * 0.8, 0.01]} c={look.accentColor} />,
-      <Box key="pk" p={[0, b.torsoH * 0.25, fz + 0.01]} s={[b.torsoW * 0.4, b.torsoH * 0.16, 0.008]} c={shade(look.accentColor, 0.85)} />,
+      <Ball key="apron" rad={1} s={flat(b.torsoW * 0.36, H * 0.42)} p={at(H * 0.42, -0.008)} c={look.accentColor} line />,
+      <Ball key="pk" rad={1} s={flat(b.torsoW * 0.16, H * 0.07)} p={at(H * 0.3, 0.006)} c={shade(look.accentColor, 0.85)} line={false} />,
     );
-  } else if (top === "dress") {
-    front.push(<Box key="collar" p={[0, b.torsoH * 0.92, fz]} s={[b.torsoW * 0.42, b.torsoH * 0.1, 0.008]} c={look.accentColor} />);
+  } else if (dress) {
+    front.push(<Ball key="collar" rad={1} s={flat(b.torsoW * 0.2, H * 0.08)} p={at(H * 0.94, -0.01)} c={look.accentColor} line={false} />);
   } else {
-    front.push(<Box key="neck" p={[0, b.torsoH * 0.95, fz]} s={[b.torsoW * 0.36, b.torsoH * 0.07, 0.008]} c={shade(look.topColor, 0.8)} />);
+    front.push(<Ball key="neck" rad={1} s={flat(b.torsoW * 0.16, H * 0.06)} p={at(H * 0.95, -0.012)} c={shade(look.topColor, 0.78)} line={false} />);
   }
 
   return (
     <group position={position} rotation={[0, facing, 0]}>
       {shadow ? (
         <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[b.torsoW * 0.75, 24]} />
+          <circleGeometry args={[b.torsoW * 0.7, 24]} />
           <meshBasicMaterial color="#000" transparent opacity={0.22} />
         </mesh>
       ) : null}
       <group position={[0, pose.lift, 0]} rotation={[pose.lean, 0, 0]}>
         <group position={[0, hipY, 0]}>
-          {/* 脚 */}
+          {/* 脚（腰が関節）＋丸い靴 */}
           {[1, -1].map((side) => (
             <group key={`leg${side}`} position={[side * legX, 0, 0]} rotation={legRot(side === 1 ? pose.legL : pose.legR, side)}>
-              <Limb w={b.legW} d={b.legW} parts={legParts} />
+              <Pill rad={legR} len={b.legLen + legR} p={[0, -b.legLen / 2 + legR / 2, 0]} c={legColor} />
+              {shorts ? <Pill rad={legR * 1.25} len={b.legLen * 0.5} p={[0, -b.legLen * 0.15, 0]} c={look.bottomColor} /> : null}
+              <Ball rad={legR * 1.25} s={[1, 0.62, 1.45]} p={[0, -b.legLen + legR * 0.78, legR * 0.45]} c={look.shoeColor} />
             </group>
           ))}
-          {/* スカート（腰についていて脚とは別に動く） */}
+          {/* スカート・ワンピースの裾（腰についていて脚とは別に動く） */}
           {skirt ? (
-            <group rotation={[-0.35 * sitK, 0, 0]}>
-              <Box p={[0, -skirtLen / 2 + 0.02, 0.01 * sitK]} s={[b.torsoW + 0.06, skirtLen, b.torsoD + 0.08]} c={skirtColor} />
+            <group rotation={[-0.4 * sitK, 0, 0]}>
+              <Cyl top={b.torsoW * 0.46} bottom={b.torsoW * (old ? 0.56 : 0.64)} h={skirtLen} p={[0, H * 0.2 - skirtLen / 2, 0]} s={[1, 1, b.torsoD / b.torsoW]} c={skirtColor} />
             </group>
           ) : null}
-          {top === "apron" ? <Box p={[0, -b.legLen * 0.25, b.torsoD / 2 + 0.03]} s={[b.torsoW * 0.78, b.legLen * 0.5, 0.012]} c={look.accentColor} /> : null}
           {/* 胴（腰を軸に曲がる） */}
           <group rotation={[pose.torso[0] + b.stoop, pose.torso[1], pose.torso[2]]}>
-            <Box p={[0, b.torsoH / 2, 0]} s={[b.torsoW, b.torsoH, b.torsoD]} c={look.topColor} />
+            <Ball rad={1} s={[b.torsoW / 2, ry, b.torsoD / 2]} p={[0, cy, 0]} c={look.topColor} seg={28} />
+            {/* ズボン・スカートの腰まわり（胴の下半分を下の服の色に） */}
+            {!dress ? <Ball rad={1} s={[b.torsoW / 2 + 0.006, H * 0.3, b.torsoD / 2 + 0.006]} p={[0, H * 0.14, 0]} c={skirt ? skirtColor : look.bottomColor} seg={28} /> : null}
             {front}
-            {/* 腕 */}
+            {/* 腕（肩が関節）＋丸い手 */}
             {[1, -1].map((side) => (
               <group key={`arm${side}`} position={[side * armX, shoulderY, 0]} rotation={armRot(side === 1 ? pose.armL : pose.armR, side)}>
-                <group position={[0, b.armW / 2, 0]}>
-                  <Limb w={b.armW} d={b.armW} parts={armParts} />
-                </group>
+                <Pill rad={armR} len={b.armLen} p={[0, -b.armLen / 2 + armR, 0]} c={shortSleeve ? look.skin : look.topColor} />
+                {shortSleeve ? <Pill rad={armR * 1.3} len={b.armLen * 0.45} p={[0, -b.armLen * 0.12, 0]} c={look.topColor} /> : null}
+                <Ball rad={armR * 1.3} p={[0, -b.armLen + armR * 0.9, 0]} c={look.skin} />
               </group>
             ))}
             {/* 頭（首を軸に回る。老人は前かがみの分だけ顔を起こす） */}
-            <group position={[0, b.torsoH, 0]} rotation={[pose.head[0] - b.stoop * 0.8, pose.head[1], pose.head[2]]}>
-              <group position={[0, s / 2, 0]}>
-                <Box p={[0, 0, 0]} s={[s, s, s]} c={look.skin} />
+            <group position={[0, H - HEAD_SINK, 0]} rotation={[pose.head[0] - b.stoop * 0.8, pose.head[1], pose.head[2]]}>
+              <group position={[0, R, 0]} scale={[HEAD_WIDE, 1, 1]}>
+                <Ball rad={R} c={look.skin} seg={32} />
                 {/* 耳 */}
                 {look.hair !== "long" && look.hair !== "bob" ? (
-                  [-1, 1].map((side) => <Box key={`ear${side}`} p={[side * (s / 2 + 0.012), -s * 0.04, 0]} s={[0.03, s * 0.18, s * 0.14]} c={shade(look.skin, 0.93)} />)
+                  [-1, 1].map((side) => <Ball key={`ear${side}`} rad={R * 0.16} s={[0.6, 1, 0.9]} p={[side * R * 0.98, -R * 0.05, -R * 0.05]} c={look.skin} />)
                 ) : null}
-                <Face
-                  s={s}
-                  expression={expression}
-                  mouth={pose.mouth}
-                  blink={blink}
-                  blush={b.female || kid}
-                  glasses={look.glasses}
-                  mustache={look.mustache ? look.hairColor : undefined}
-                  old={old}
-                />
+                <Face s={s} expression={expression} mouth={pose.mouth} blink={blink} blush={b.female || kid} glasses={look.glasses} mustache={look.mustache ? look.hairColor : undefined} old={old} />
                 <Hair s={s} style={look.hair} color={look.hairColor} cap={look.cap} />
               </group>
             </group>

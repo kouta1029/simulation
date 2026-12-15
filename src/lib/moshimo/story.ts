@@ -1,7 +1,7 @@
 // 台本の形と、台本から「いつ・誰が・どこで・何をしているか」を計算する部分。
 // 1本の動画＝1つの Story。データだけを書けば、MoshimoVideo が動画にする。
 import { Action, actionPose, blendPose, ease, Pose } from "../people/actions";
-import { BODIES, heightOf } from "../people/bodies";
+import { BODIES, heightOf, SEAT_H } from "../people/bodies";
 import { Expression } from "../people/Face";
 import { Look } from "../people/looks";
 import { SetName } from "../sets";
@@ -298,7 +298,7 @@ export const actorsAt = (
       pose,
       face: act.face ?? st.face,
       hide: act.hide ?? st.hide,
-      head: heightOf(body) - body.head / 2 + pose.lift,
+      head: heightOf(body) - body.head / 2 + pose.lift + pose.sit * Math.max(0, SEAT_H - body.legLen), // 座ると座面の高さまで上がる
       talking,
     };
   });
