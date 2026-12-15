@@ -22,6 +22,7 @@ import { Cam, mixCam, project, pushIn, Shot, shotCam } from "./camera";
 import {
   actorsAt,
   beatAt,
+  bgmLevel,
   clockAt,
   eraAt,
   firstSepia,
@@ -129,11 +130,16 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
   const kandou = story.series === "kandou";
 
   // タイトルの大きさ：冒頭は大きく、本編は小さく、最後にまた大きく（ループ）
-  const open = beats[0];
-  const shrink = ease((frame - (open.dur - 10)) / 10);
+  // タイトルを出す場面（ふつうは最初。感動ストーリーは冷たい冒頭のあとに置ける）
+  const open = beats.find((x) => x.kind === "open") ?? beats[0];
+  const openEnd = open.start + open.dur;
+  const shrink = ease((frame - (openEnd - 10)) / 10);
   const regrow = ease((frame - (total - LOOP)) / LOOP);
   const big = Math.max(1 - shrink, regrow);
-  const situation = Math.max(1 - ease((frame - (open.dur - 12)) / 8), regrow);
+  const situation = Math.max(
+    frame >= open.start ? 1 - ease((frame - (openEnd - 12)) / 8) : 0,
+    regrow,
+  );
   // 色味（思い出はセピア）。最後は冒頭の色味に戻してループ
   const sepiaNow = sepiaAt(beats, frame);
   const sepia = sepiaNow + (firstSepia(story.beats) - sepiaNow) * regrow;
@@ -260,11 +266,11 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
       <AbsoluteFill style={{ zIndex: 10 }}>
         {/* 感動ストーリーはタイトルを冒頭だけ出す（本編中は小さな見出しも出さない） */}
         {kandou ? (
-          b.index === 0 || regrow > 0 ? (
+          b.kind === "open" || regrow > 0 ? (
             <TitleBar
               title={story.title}
               big={1}
-              opacity={b.index === 0 ? 1 - shrink : regrow}
+              opacity={b.kind === "open" ? 1 - shrink : regrow}
             />
           ) : null
         ) : b.kind !== "stamp" && b.kind !== "ask" ? (
@@ -334,6 +340,7 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
         loop
         volume={(f) =>
           (kandou ? 0.2 : story.voice ? 0.14 : 0.22) *
+          bgmLevel(beats, f) *
           interpolate(f, [0, 6, total - 12, total], [0.7, 1, 1, 0.7], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
@@ -342,6 +349,26 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
       />
       {beats.map((x) => (
         <React.Fragment key={x.index}>
+          {/* スプーンが床に落ちる音（落とす動作の15フレーム目） */}
+          {Object.values(x.acts ?? {}).some((a) => a.do === "drop") ? (
+            <Sequence from={x.start + 15} durationInFrames={30} layout="none">
+              <Audio src={staticFile("audio/kandou/clink.wav")} volume={0.55} />
+            </Sequence>
+          ) : null}
+          {x.sfx?.includes("ring") ? (
+            <Sequence from={x.start} durationInFrames={75} layout="none">
+              <Audio src={staticFile("audio/kandou/ring.wav")} volume={0.4} />
+            </Sequence>
+          ) : null}
+          {x.sfx?.includes("clock") ? (
+            <Sequence from={x.start} durationInFrames={x.dur} layout="none">
+              <Audio
+                src={staticFile("audio/kandou/clock.wav")}
+                loop
+                volume={0.5}
+              />
+            </Sequence>
+          ) : null}
           {x.time ? (
             <Sequence from={x.start} durationInFrames={30} layout="none">
               <Audio

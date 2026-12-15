@@ -101,7 +101,13 @@ export const Caption: React.FC<{ text: string; local: number }> = ({
       // 1行が長いときは、最後の1〜2文字だけが次の行に落ちないよう文字を小さくして1行に収める（下限40px）
       fontSize: Math.max(
         40,
-        Math.min(52, Math.floor((AREA_W * 0.95) / Math.max(...text.split("\n").map((l) => [...l].length)))),
+        Math.min(
+          52,
+          Math.floor(
+            (AREA_W * 0.95) /
+              Math.max(...text.split("\n").map((l) => [...l].length)),
+          ),
+        ),
       ),
       lineHeight: 1.3,
       color: C.text,

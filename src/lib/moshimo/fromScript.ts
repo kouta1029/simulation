@@ -217,11 +217,18 @@ export const fromScript = (
     };
   });
 
-  need(
-    beats[0]?.kind === "open",
-    'beats[0]：最初の場面は kind: "open" にしてください',
-  );
   const kandou = j.series === "kandou";
+  // もしもシリーズはタイトルから始める。感動ストーリーは冒頭の場面のあとにタイトルを置いてよい
+  if (kandou)
+    need(
+      beats.some((b) => b.kind === "open"),
+      'beats：kind: "open"（タイトル）の場面がありません',
+    );
+  else
+    need(
+      beats[0]?.kind === "open",
+      'beats[0]：最初の場面は kind: "open" にしてください',
+    );
   need(
     j.series === undefined || j.series === "moshimo" || kandou,
     `series：「${j.series}」はありません（moshimo / kandou）`,

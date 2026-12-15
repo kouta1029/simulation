@@ -47,13 +47,23 @@ export type Beat = {
   era?: Era; // 部屋の家具の時代（past＝40年前、now＝今）。書かなければ前の beat のまま
   cut?: boolean; // 前の場面から、色味とカメラをなめらかに変えずにパッと切り替える
   narration?: string; // ナレーション（字幕）
-  line?: { who: string; text: string }; // セリフ（吹き出し）
-  thought?: { who: string; text: string }; // 心の声（雲形の吹き出し。口は動かない）
+  line?: { who: string; text: string; voice?: VoiceTune }; // セリフ（吹き出し）
+  thought?: { who: string; text: string; voice?: VoiceTune }; // 心の声（雲形の吹き出し。口は動かない）
+  bgm?: "off" | "on"; // BGM を止める（すっと消えて無音の間）／再び流す（ゆっくり戻す）。書かなければ前のまま
+  sfx?: ("ring" | "clock")[]; // 効果音：ring＝電話のコール音（場面の頭）、clock＝時計の秒針（場面のあいだずっと）
   time?: string; // 「1週間後」など。beat の最初に大きく出す
   clock?: string; // 壁の時計の時刻「7:30」（書かなければ前の beat のまま）
   shot?: Shot; // カメラ（書かなければ前の beat のまま。最初は全体）
   acts?: Record<string, Act>;
   seconds?: number; // 長さを手で決める（書かなければ文字数から見積もる）
+};
+
+/** セリフごとの声の演技（scripts/moshimo_voice.py が使う）。speed＝話速、pitch＝高さ、intonation＝抑揚、tailDown＝語尾を下げる */
+export type VoiceTune = {
+  speed?: number;
+  pitch?: number;
+  intonation?: number;
+  tailDown?: boolean;
 };
 
 /** 声（scripts/moshimo_voice.py が作る manifest.json） */
@@ -219,6 +229,21 @@ export const eraAt = (beats: Beat[], index: number): Era => {
 };
 export const firstSepia = (beats: Beat[]) => tintOf(beats, 0);
 
+/** フレームでのBGMの大きさの倍率 0〜1（bgm: "off" で6フレームで消え、"on" で20フレームかけて戻る） */
+export const bgmLevel = (beats: Timed[], frame: number) => {
+  let level = 1;
+  for (const b of beats) {
+    if (b.start > frame) break;
+    if (!b.bgm) continue;
+    const k =
+      b.bgm === "off"
+        ? Math.min(1, (frame - b.start) / 6)
+        : Math.min(1, (frame - b.start) / 20);
+    level = b.bgm === "off" ? level * (1 - k) : level + (1 - level) * k;
+  }
+  return level;
+};
+
 export const storyDuration = (s: Story) =>
   timeBeats(s).reduce((sum, b) => sum + b.dur, 0);
 
@@ -243,7 +268,7 @@ type State = {
 };
 
 /** 座ったままの動作（次の場面でも座ったままにする） */
-const SEATED: Action[] = ["sit", "eat", "shakyeat", "drop", "pickup", "write"];
+const SEATED: Action[] = ["sit", "eat", "shakyeat", "drop", "pickup", "write", "sitsad"];
 const restOf = (a: Action): Action => (SEATED.includes(a) ? "sit" : "idle");
 
 export type SpoonView = {

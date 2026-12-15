@@ -21,7 +21,7 @@ def post(path, data=None, params=None):
     req = urllib.request.Request(url, data=data, method="POST", headers={"Content-Type": "application/json"} if data else {})
     return urllib.request.urlopen(req).read()
 
-def synth(text, speaker, speed, soft=False):
+def synth(text, speaker, speed, soft=False, tune=None):
     q = json.loads(post("/audio_query", params={"text": text, "speaker": speaker}))
     q["speedScale"] = speed
     q["volumeScale"] = 1.5
@@ -31,6 +31,16 @@ def synth(text, speaker, speed, soft=False):
         q["intonationScale"] = 0.85
         q["pitchScale"] = -0.01
         q["volumeScale"] = 1.35
+    # セリフごとの演技（怒ると早口、泣くとゆっくり・語尾を下げる など）
+    tune = tune or {}
+    if "speed" in tune: q["speedScale"] = tune["speed"]
+    if "pitch" in tune: q["pitchScale"] = tune["pitch"]
+    if "intonation" in tune: q["intonationScale"] = tune["intonation"]
+    if tune.get("tailDown"):
+        moras = [m for ph in q["accent_phrases"] for m in ph["moras"]]
+        for i, m in enumerate(moras[-4:]):
+            if m.get("pitch", 0) > 0:
+                m["pitch"] = m["pitch"] - 0.12 * (i + 1)
     return post("/synthesis", data=json.dumps(q).encode(), params={"speaker": speaker})
 
 def seconds(wav_bytes):
@@ -51,12 +61,17 @@ for key, c in script["cast"].items():
     voices[key] = name
 narrator = cfg["narrator"]
 sp = dict(cfg["speed"])
+narrator_cast = script.get("narrator")  # 台本で "narrator": "you" と書くと、その人物の声で語る（一人称の語り）
 series = script.get("series", "moshimo")
 if series in cfg.get("series", {}):  # シリーズごとのナレーターと速さ（感動ストーリーは落ち着いた声でゆっくり）
     sc = cfg["series"][series]
     narrator = sc.get("narrator", narrator)
     sp["narration"] = sc.get("narrationSpeed", sp["narration"])
     sp["line"] = sc.get("lineSpeed", sp["line"])
+if narrator_cast:
+    if narrator_cast not in voices:
+        sys.exit(f"narrator: 登場人物「{narrator_cast}」が cast にいません")
+    narrator = voices[narrator_cast]
 
 def clean(t):
     return t.replace("【", "").replace("】", "").replace("\n", "")
@@ -77,16 +92,17 @@ for i, b in enumerate(script["beats"]):
     if b.get("narration") and kind != "ask":
         parts.append(("n", b["narration"], narrator, None))
     if b.get("line"):
-        parts.append(("l", b["line"]["text"], voices[b["line"]["who"]], b["line"]["who"]))
+        parts.append(("l", b["line"]["text"], voices[b["line"]["who"]], b["line"]["who"], b["line"].get("voice")))
     if b.get("thought"):
-        parts.append(("t", b["thought"]["text"], voices[b["thought"]["who"]], b["thought"]["who"]))
+        parts.append(("t", b["thought"]["text"], voices[b["thought"]["who"]], b["thought"]["who"], b["thought"].get("voice")))
     rec = []
-    for k, (part, text, name, who) in enumerate(parts):
+    for k, (part, text, name, who, *rest) in enumerate(parts):
         s = cfg["speakers"][name]
+        tune = rest[0] if rest else None
         if part == "t":
-            wav = synth(text, s["id"], sp["thought"], soft=True)
+            wav = synth(text, s["id"], sp["thought"], soft=True, tune=tune)
         else:
-            wav = synth(text, s["id"], sp["narration"] if who is None else sp["line"])
+            wav = synth(text, s["id"], sp["narration"] if who is None else sp["line"], tune=tune)
         fn = f"{i:02d}-{k}-{part}.wav"
         open(os.path.join(out_dir, fn), "wb").write(wav)
         rec.append({"part": part, "file": f"voice/moshimo/{vid}/{fn}", "sec": round(seconds(wav), 3), "who": who})

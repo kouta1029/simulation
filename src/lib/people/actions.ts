@@ -59,7 +59,8 @@ export type Action =
   | "write" // 座って書く（宿題）
   | "carry" // 両手で物を胸の前に持つ（歩くと、持ったまま歩く）
   | "crouch" // 立ったまま、しゃがんで目線を下げる
-  | "holdhand"; // 片手を横へ差し出す（となりの人と手をつなぐ。歩くと、つないだまま歩く）
+  | "holdhand" // 片手を横へ差し出す（となりの人と手をつなぐ。歩くと、つないだまま歩く）
+  | "sitsad"; // 座ったまま、黙ってうつむく
 
 export const ACTIONS: { id: Action; label: string }[] = [
   { id: "idle", label: "立つ" },
@@ -92,6 +93,7 @@ export const ACTIONS: { id: Action; label: string }[] = [
   { id: "carry", label: "運ぶ" },
   { id: "crouch", label: "しゃがむ" },
   { id: "holdhand", label: "手をつなぐ" },
+  { id: "sitsad", label: "座ってうつむく" },
 ];
 
 const S = Math.sin;
@@ -209,6 +211,11 @@ export const actionPose = (a: Action, t: number): Pose => {
     }
     case "holdhand":
       return pose({ lift: breath, armR: [-0.35, 0, 0.55], head: [0, -0.15, 0] });
+    case "sitsad": {
+      // ゆっくり頭が下がり、肩も少し落ちる
+      const k = ease(t / 30);
+      return pose({ sit: 1, torso: [0.18 * k, 0, 0], head: [0.5 * k, 0, 0], armL: [-0.5, 0, 0.02], armR: [-0.5, 0, 0.02], lift: S(t * 0.05) * 0.004 });
+    }
     case "sit":
       return pose({ sit: 1, armL: [-0.55, 0, 0.04], armR: [-0.55, 0, 0.04], lift: breath * 0.5 });
   }
