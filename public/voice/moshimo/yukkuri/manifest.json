@@ -17,7 +17,7 @@
    {
     "part": "l",
     "file": "voice/moshimo/yukkuri/00-0-l.wav",
-    "sec": 1.344,
+    "sec": 1.152,
     "who": "you"
    }
   ],
@@ -164,13 +164,6 @@
     "who": null
    }
   ],
-  [
-   {
-    "part": "ask",
-    "file": "voice/moshimo/yukkuri/25-0-ask.wav",
-    "sec": 6.197,
-    "who": null
-   }
-  ]
+  []
  ]
 }

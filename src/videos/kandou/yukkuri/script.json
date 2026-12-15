@@ -125,8 +125,8 @@
         "who": "you",
         "text": "もう自分で拾ってよ！",
         "voice": {
-          "speed": 1.2,
-          "intonation": 1.35
+          "speed": 1.35,
+          "intonation": 1.45
         }
       },
       "shot": {
@@ -151,7 +151,8 @@
           "do": "drop",
           "face": "surprised"
         }
-      }
+      },
+      "delay": 0.8
     },
     {
       "kind": "open",
@@ -765,7 +766,8 @@
           "do": "holdhand",
           "face": "happy"
         }
-      }
+      },
+      "push": 0.35
     },
     {
       "kind": "message",
@@ -778,7 +780,8 @@
       "kind": "ask",
       "shot": {
         "type": "wide"
-      }
+      },
+      "seconds": 4.5
     }
   ],
   "description": "「もう自分で拾ってよ！」\nスプーンを落とすたび、歩くのが遅いたびに、ぼくは父に声を荒らげた。\n40年前、何度でも待ってくれたのは、誰だったのか――。\nこの物語はフィクションです。",

@@ -84,7 +84,7 @@ for i, b in enumerate(script["beats"]):
         parts.append(("title", clean(script["title"]), narrator, None))
     if kind == "stamp":
         parts.append(("stamp", clean(script["stamp"]) + "。", narrator, None))
-    if kind == "ask":
+    if kind == "ask" and series != "kandou":  # 感動シリーズの締めは文字だけ（声で読むと余韻が壊れる）
         tail = "　コメントで教えてください。" if series == "kandou" else "　AかBか、コメントで教えてね。"
         parts.append(("ask", clean(script["ask"]) + tail, narrator, None))
     if kind == "message":

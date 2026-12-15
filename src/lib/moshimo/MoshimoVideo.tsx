@@ -98,7 +98,9 @@ const camAt = (
   const cams = bc.map((x) => x.cam);
   const start0 = pushIn(cams[0], -0.35);
   const drift = (i: number, l: number) =>
-    pushIn(cams[i], DRIFT * Math.min(1, l / beats[i].dur));
+    beats[i].push !== undefined
+      ? pushIn(cams[i], beats[i].push! * ease(l / beats[i].dur)) // 場面ごとの寄り（なめらかに）
+      : pushIn(cams[i], DRIFT * Math.min(1, l / beats[i].dur));
   let cam: Cam;
   if (b.index === 0) {
     cam = mixCam(start0, cams[0], ease(local / b.dur)); // 冒頭：遠くから寄る
@@ -352,7 +354,7 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
           {/* スプーンが床に落ちる音（落とす動作の15フレーム目） */}
           {Object.values(x.acts ?? {}).some((a) => a.do === "drop") ? (
             <Sequence from={x.start + 15} durationInFrames={30} layout="none">
-              <Audio src={staticFile("audio/kandou/clink.wav")} volume={0.55} />
+              <Audio src={staticFile("audio/kandou/clink.wav")} volume={0.8} />
             </Sequence>
           ) : null}
           {x.sfx?.includes("ring") ? (

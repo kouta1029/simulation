@@ -49,6 +49,8 @@ export type Beat = {
   narration?: string; // ナレーション（字幕）
   line?: { who: string; text: string; voice?: VoiceTune }; // セリフ（吹き出し）
   thought?: { who: string; text: string; voice?: VoiceTune }; // 心の声（雲形の吹き出し。口は動かない）
+  push?: number; // この場面のあいだにカメラが寄る量（0.3＝3割寄る。書かなければほんの少し）
+  delay?: number; // 声・字幕・吹き出しを出すまでの待ち時間 [秒]（効果音を先に聞かせたいときなど）
   bgm?: "off" | "on"; // BGM を止める（すっと消えて無音の間）／再び流す（ゆっくり戻す）。書かなければ前のまま
   sfx?: ("ring" | "clock")[]; // 効果音：ring＝電話のコール音（場面の頭）、clock＝時計の秒針（場面のあいだずっと）
   time?: string; // 「1週間後」など。beat の最初に大きく出す
@@ -130,6 +132,7 @@ const TAIL = 0.6; // 最後の声のあとの余白 [秒]
 
 /** beat の中で、声（と字幕・吹き出し）が始まるフレーム */
 const textStartOf = (b: Beat) =>
+  Math.round((b.delay ?? 0) * FPS) +
   (b.time ? 30 : 0) +
   (b.kind === "stamp"
     ? 5
@@ -268,7 +271,15 @@ type State = {
 };
 
 /** 座ったままの動作（次の場面でも座ったままにする） */
-const SEATED: Action[] = ["sit", "eat", "shakyeat", "drop", "pickup", "write", "sitsad"];
+const SEATED: Action[] = [
+  "sit",
+  "eat",
+  "shakyeat",
+  "drop",
+  "pickup",
+  "write",
+  "sitsad",
+];
 const restOf = (a: Action): Action => (SEATED.includes(a) ? "sit" : "idle");
 
 export type SpoonView = {
