@@ -1,7 +1,7 @@
 // 画面に重ねる文字の部品。位置はショートのUIに隠れない領域（SAFE）に収める。
 import React from "react";
 import { interpolate } from "remotion";
-import { C, fontFamily, SAFE } from "./theme";
+import { C, fontFamily, handFont, K, SAFE } from "./theme";
 
 const CX = (SAFE.left + SAFE.right) / 2; // 文字を置く横の中心
 const AREA_W = SAFE.right - SAFE.left;
@@ -30,9 +30,10 @@ const Keyword: React.FC<{ text: string }> = ({ text }) => (
 );
 
 /** 画面上部のタイトル。big=1 で冒頭の大きさ、0 で本編中の小さな見出し */
-export const TitleBar: React.FC<{ title: string; big: number }> = ({
+export const TitleBar: React.FC<{ title: string; big: number; opacity?: number }> = ({
   title,
   big,
+  opacity = 1,
 }) => {
   const size = interpolate(big, [0, 1], [46, 80]);
   return (
@@ -50,6 +51,7 @@ export const TitleBar: React.FC<{ title: string; big: number }> = ({
         color: C.text,
         textShadow: `${C.outline}, ${C.shadow}`,
         whiteSpace: "pre-line",
+        opacity,
       }}
     >
       <Keyword text={title} />
@@ -473,4 +475,98 @@ export const Credits: React.FC<{ names: string[]; opacity: number }> = ({
   >
     {names.map((n) => `VOICEVOX:${n}`).join("　")}
   </div>
+);
+
+// ---------- 感動ストーリー用 ----------
+
+/** 手書き風のメッセージカード（ゆっくり浮かび上がる） */
+export const MessageCard: React.FC<{ text: string; local: number }> = ({ text, local }) => {
+  const o = interpolate(local, [0, 18], [0, 1], clamp);
+  return (
+    <div style={{ position: "absolute", inset: 0, background: `rgba(30,20,12,${0.45 * o})` }}>
+      <div
+        style={{
+          position: "absolute",
+          top: 640,
+          left: SAFE.left + 20,
+          width: AREA_W - 40,
+          padding: "56px 44px",
+          background: K.paper,
+          borderRadius: 18,
+          boxShadow: "0 18px 40px rgba(0,0,0,0.35)",
+          transform: `rotate(-1.5deg) translateY(${interpolate(local, [0, 18], [24, 0], clamp)}px)`,
+          opacity: o,
+          fontFamily: handFont,
+          fontWeight: 600,
+          fontSize: 54,
+          lineHeight: 1.7,
+          color: K.ink,
+          textAlign: "center",
+          whiteSpace: "pre-line",
+          // 便せんの罫線
+          backgroundImage: "repeating-linear-gradient(transparent, transparent 90px, rgba(120,90,60,0.18) 91px, transparent 92px)",
+        }}
+      >
+        {text}
+      </div>
+    </div>
+  );
+};
+
+/** 自由に答えられる問いかけ（A/Bなし） */
+export const AskFree: React.FC<{ ask: string; local: number; fadeOut: number }> = ({ ask, local, fadeOut }) => {
+  const o = interpolate(local, [0, 12], [0, 1], clamp) * (1 - fadeOut);
+  return (
+    <div style={{ position: "absolute", inset: 0, background: `rgba(30,20,12,${0.5 * o})` }}>
+      <div
+        style={{
+          position: "absolute",
+          top: 700,
+          left: SAFE.left,
+          width: AREA_W,
+          textAlign: "center",
+          fontFamily,
+          fontWeight: 900,
+          fontSize: 62,
+          lineHeight: 1.45,
+          color: K.cream,
+          textShadow: K.shadow,
+          whiteSpace: "pre-line",
+          opacity: o,
+        }}
+      >
+        {ask}
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          top: 1080,
+          left: SAFE.left,
+          width: AREA_W,
+          textAlign: "center",
+          fontFamily,
+          fontWeight: 700,
+          fontSize: 40,
+          color: K.key,
+          textShadow: K.shadow,
+          opacity: interpolate(local, [20, 32], [0, 1], clamp) * (1 - fadeOut),
+        }}
+      >
+        コメントで教えてください
+      </div>
+    </div>
+  );
+};
+
+/** 思い出の場面のふち取り（セピアのときに四隅を暗くする） */
+export const Vignette: React.FC<{ amount: number }> = ({ amount }) => (
+  <div
+    style={{
+      position: "absolute",
+      inset: 0,
+      opacity: amount,
+      background: "radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(60,35,10,0.55) 100%)",
+      pointerEvents: "none",
+    }}
+  />
 );

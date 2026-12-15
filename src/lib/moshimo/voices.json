@@ -31,6 +31,9 @@
     },
     "もち子さん": {
       "id": 80
+    },
+    "冥鳴ひまり": {
+      "id": 14
     }
   },
   "byBody": {
@@ -60,5 +63,12 @@
     "narration": 1.2,
     "line": 1.15,
     "thought": 1.05
+  },
+  "series": {
+    "kandou": {
+      "narrator": "冥鳴ひまり",
+      "narrationSpeed": 1.05,
+      "lineSpeed": 1.05
+    }
   }
 }

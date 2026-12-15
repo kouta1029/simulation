@@ -17,10 +17,12 @@ import { Act, Beat, parseClock, Story, VoiceManifest } from "./story";
 type ScriptLook = Partial<Omit<Look, "body">>;
 
 export type ScriptJson = {
+  series?: string; // "moshimo"（省略時）または "kandou"
+  props?: { type: string; at: [number, number]; facing?: number }[];
   title: string;
   situation: string;
-  choices: { A: string; B: string };
-  stamp: string;
+  choices?: { A: string; B: string }; // kandou では不要
+  stamp?: string; // kandou では不要
   ask: string;
   set: string;
   cast: Record<
@@ -32,6 +34,7 @@ export type ScriptJson = {
       at: [number, number];
       facing?: number;
       voice?: string;
+      spoon?: boolean;
     }
   >;
   beats: (Omit<Beat, "acts" | "kind" | "shot"> & {
@@ -72,7 +75,8 @@ const TOPS: TopStyle[] = [
   "apron",
 ];
 const BOTTOMS: BottomStyle[] = ["pants", "shorts", "skirt"];
-const KINDS = ["open", "choice", "story", "stamp", "ask"];
+const KINDS = ["open", "choice", "story", "stamp", "ask", "message"];
+const PROPS = ["table", "chair"];
 const SHOTS = ["wide", "two", "group", "close", "over"];
 const ACTION_IDS = ACTIONS.map((a) => a.id as string);
 const FACE_IDS = EXPRESSIONS.map((e) => e.id as string);
@@ -124,6 +128,7 @@ export const fromScript = (
       name: c.name,
       at: c.at,
       facing: c.facing,
+      spoon: c.spoon,
       look: makeLook(
         (BODY_TYPES.includes(c.body as BodyType) ? c.body : "man") as BodyType,
         look,
@@ -184,7 +189,10 @@ export const fromScript = (
         facing: a.facing as number | undefined,
         lookAt: a.lookAt as string | undefined,
         hide: a.hide as boolean | undefined,
+        spoon: a.spoon as "hand" | "none" | undefined,
+        pick: a.pick as string | undefined,
       };
+      if (a.pick !== undefined) who(a.pick, `${at}.acts.${k}.pick`);
     }
     return {
       ...b,
@@ -198,10 +206,33 @@ export const fromScript = (
     beats[0]?.kind === "open",
     'beats[0]：最初の場面は kind: "open" にしてください',
   );
+  const kandou = j.series === "kandou";
   need(
-    beats.some((b) => b.kind === "choice"),
-    'beats：kind: "choice" の場面がありません',
+    j.series === undefined || j.series === "moshimo" || kandou,
+    `series：「${j.series}」はありません（moshimo / kandou）`,
   );
+  for (const [i, p] of (j.props ?? []).entries())
+    need(
+      PROPS.includes(p.type),
+      `props[${i}].type：「${p.type}」はありません（${PROPS.join(" / ")}）`,
+    );
+  beats.forEach((b, i) => {
+    if (b.kind === "message")
+      need(
+        Boolean(b.message),
+        `beats[${i}]：kind: "message" には message（カードの文）が必要です`,
+      );
+  });
+  if (!kandou) {
+    need(
+      beats.some((b) => b.kind === "choice"),
+      'beats：kind: "choice" の場面がありません',
+    );
+    need(
+      Boolean(j.choices && j.stamp),
+      "choices と stamp が必要です（もしもシリーズ）",
+    );
+  }
   need(
     beats[beats.length - 1]?.kind === "ask",
     'beats：最後の場面は kind: "ask" にしてください',
@@ -216,8 +247,10 @@ export const fromScript = (
     id,
     title: j.title,
     situation: j.situation,
-    choices: j.choices,
-    stamp: j.stamp,
+    series: kandou ? "kandou" : "moshimo",
+    props: (j.props ?? []) as Story["props"],
+    choices: j.choices ?? { A: "", B: "" },
+    stamp: j.stamp ?? "",
     ask: j.ask,
     set: j.set as SetName,
     cast,

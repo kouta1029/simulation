@@ -51,7 +51,11 @@ export type Action =
   | "jump" // ジャンプ
   | "sit" // 座る
   | "yawn" // あくび
-  | "sigh"; // ため息（肩が落ちる）
+  | "sigh" // ため息（肩が落ちる）
+  | "eat" // 座って食べる（スプーンを口へ）
+  | "shakyeat" // 座って、手を震わせながら食べる
+  | "drop" // 座ったまま、手からスプーンを落とす
+  | "pickup"; // 座ったまま、かがんで床の物を拾う
 
 export const ACTIONS: { id: Action; label: string }[] = [
   { id: "idle", label: "立つ" },
@@ -76,6 +80,10 @@ export const ACTIONS: { id: Action; label: string }[] = [
   { id: "sit", label: "座る" },
   { id: "yawn", label: "あくび" },
   { id: "sigh", label: "ため息" },
+  { id: "eat", label: "食べる" },
+  { id: "shakyeat", label: "震えて食べる" },
+  { id: "drop", label: "落とす" },
+  { id: "pickup", label: "拾う" },
 ];
 
 const S = Math.sin;
@@ -157,6 +165,27 @@ export const actionPose = (a: Action, t: number): Pose => {
       // 肩が落ちて、頭が下がる（ゆっくり）
       const k = ease(t / 20);
       return pose({ lift: -0.02 * k, torso: [0.15 * k, 0, 0], head: [0.35 * k, 0, 0], armL: [0.05, 0, 0.02], armR: [0.05, 0, 0.02], mouth: t < 25 ? 0.3 * k : 0 });
+    }
+    case "eat": {
+      // 2秒に1回、スプーンを口へ運ぶ
+      const k = ease((t % 60) / 15) - ease(((t % 60) - 25) / 15);
+      return pose({ sit: 1, armR: [-0.9 - 1.0 * k, 0, -0.35 * k], armL: [-0.7, 0, -0.15], head: [0.12 - 0.15 * k, 0, 0], lift: breath * 0.5 });
+    }
+    case "shakyeat": {
+      // ゆっくり運び、手が小きざみに震える
+      const k = ease((t % 90) / 30) - ease(((t % 90) - 45) / 30);
+      const tremble = S(t * 2.3) * 0.05 + S(t * 3.7) * 0.03;
+      return pose({ sit: 1, armR: [-0.85 - 0.8 * k + tremble, 0, -0.3 * k + tremble], armL: [-0.65, 0, -0.15], head: [0.15 - 0.1 * k, 0, S(t * 1.9) * 0.02], torso: [0.08, 0, 0] });
+    }
+    case "drop": {
+      // 手がビクッとはねてから止まる（スプーンが落ちる）
+      const k = ease(t / 5) - ease((t - 8) / 10);
+      return pose({ sit: 1, armR: [-1.1 + 0.5 * k, 0, 0.35 * k], armL: [-0.7, 0, -0.15], head: [0.25 * ease(t / 12), 0, 0] });
+    }
+    case "pickup": {
+      // かがんで、床へ手をのばして、起き上がる（約1.3秒）
+      const k = ease(t / 14) - ease((t - 24) / 14);
+      return pose({ sit: 1, torso: [0.75 * k, 0, 0], head: [0.25 * k, 0, 0], armR: [-0.5 + 0.55 * k, 0, 0.15 * k], armL: [-0.55, 0, 0.05] });
     }
     case "sit":
       return pose({ sit: 1, armL: [-0.55, 0, 0.04], armR: [-0.55, 0, 0.04], lift: breath * 0.5 });

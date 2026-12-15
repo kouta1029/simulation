@@ -38,6 +38,7 @@ export type Look = {
   glasses?: boolean;
   mustache?: boolean;
   cap?: string; // 帽子の色（なしなら undefined）
+  scarf?: string; // マフラーの色（なしなら undefined）
 };
 
 export const SKINS = ["#FFDDBF", "#F6C9A0", "#E8B285", "#C98E5F", "#8D5A3B"];

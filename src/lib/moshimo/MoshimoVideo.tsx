@@ -16,12 +16,16 @@ import { ease } from "../people/actions";
 import { BODIES } from "../people/bodies";
 import { Person } from "../people/Person";
 import { SET_BG, SetScene } from "../sets";
+import { Chair, Desk } from "../sets/furniture";
+import { SEAT_H } from "../people/bodies";
 import { Cam, mixCam, project, pushIn, Shot, shotCam } from "./camera";
 import {
   actorsAt,
   beatAt,
   clockAt,
+  firstSepia,
   partAt,
+  sepiaAt,
   spotsAt,
   Story,
   storyDuration,
@@ -34,7 +38,10 @@ import {
   Bubble,
   Caption,
   ChoiceCards,
+  AskFree,
   Credits,
+  MessageCard,
+  Vignette,
   Stamp,
   Situation,
   TimeJump,
@@ -118,6 +125,7 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
   const local = frame - b.start;
   const actors = actorsAt(story, beats, frame);
   const titleLines = story.title.split("\n").length;
+  const kandou = story.series === "kandou";
 
   // タイトルの大きさ：冒頭は大きく、本編は小さく、最後にまた大きく（ループ）
   const open = beats[0];
@@ -125,6 +133,9 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
   const regrow = ease((frame - (total - LOOP)) / LOOP);
   const big = Math.max(1 - shrink, regrow);
   const situation = Math.max(1 - ease((frame - (open.dur - 12)) / 8), regrow);
+  // 色味（思い出はセピア）。最後は冒頭の色味に戻してループ
+  const sepiaNow = sepiaAt(beats, frame);
+  const sepia = sepiaNow + (firstSepia(story.beats) - sepiaNow) * regrow;
 
   // 吹き出し：話している人の頭の上
   let bubble: React.ReactNode = null;
@@ -172,7 +183,15 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
   return (
     <AbsoluteFill style={{ background: SET_BG[story.set] }}>
       {/* 3Dの層（いちばん下） */}
-      <AbsoluteFill style={{ zIndex: 0 }}>
+      <AbsoluteFill
+        style={{
+          zIndex: 0,
+          filter:
+            sepia > 0.001
+              ? `sepia(${0.85 * sepia}) saturate(${1 - 0.25 * sepia}) brightness(${1 + 0.04 * sepia})`
+              : undefined,
+        }}
+      >
         <ThreeCanvas
           width={W}
           height={H}
@@ -190,6 +209,25 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
               b.time && local < 8 ? Math.max(0, b.index - 1) : b.index,
             )}
           />
+          {(story.props ?? []).map((p, i) =>
+            p.type === "table" ? (
+              <Desk
+                key={i}
+                p={[p.at[0], 0, p.at[1]]}
+                r={p.facing ?? 0}
+                w={1.5}
+                d={0.75}
+                h={0.58}
+              />
+            ) : (
+              <Chair
+                key={i}
+                p={[p.at[0], 0, p.at[1]]}
+                r={p.facing ?? 0}
+                h={SEAT_H}
+              />
+            ),
+          )}
           {actors
             .filter((a) => !a.hide)
             .map((a, i) => (
@@ -202,16 +240,27 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
                 facing={a.facing}
                 frame={frame}
                 seed={i * 13 + 5}
+                spoon={a.spoon}
               />
             ))}
         </ThreeCanvas>
+        <Vignette amount={sepia} />
       </AbsoluteFill>
       {/* 文字の層（必ず3Dより上。並列で書き出すと3Dが上に重なることがあったため、層を分けて zIndex を付ける） */}
       <AbsoluteFill style={{ zIndex: 10 }}>
-        {b.kind !== "stamp" && b.kind !== "ask" ? (
+        {/* 感動ストーリーはタイトルを冒頭だけ出す（本編中は小さな見出しも出さない） */}
+        {kandou ? (
+          b.index === 0 || regrow > 0 ? (
+            <TitleBar
+              title={story.title}
+              big={1}
+              opacity={b.index === 0 ? 1 - shrink : regrow}
+            />
+          ) : null
+        ) : b.kind !== "stamp" && b.kind !== "ask" ? (
           <TitleBar title={story.title} big={big} />
         ) : null}
-        {b.kind === "ask" ? (
+        {b.kind === "ask" && !kandou ? (
           <TitleBar title={story.title} big={regrow} />
         ) : null}
         <Situation
@@ -229,7 +278,16 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
         ) : null}
         {b.time ? <TimeJump text={b.time} local={local} /> : null}
         {b.kind === "stamp" ? <Stamp text={story.stamp} local={local} /> : null}
-        {b.kind === "ask" ? (
+        {b.kind === "message" && b.message ? (
+          <MessageCard
+            text={b.message}
+            local={local - partAt(b, "m", 10) + 10}
+          />
+        ) : null}
+        {b.kind === "ask" && kandou ? (
+          <AskFree ask={story.ask} local={local} fadeOut={regrow} />
+        ) : null}
+        {b.kind === "ask" && !kandou ? (
           <AskCard
             ask={story.ask}
             A={story.choices.A}
@@ -260,10 +318,12 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
       )}
       {/* 音：BGM（ループ）と効果音 */}
       <Audio
-        src={staticFile("audio/moshimo/bgm.wav")}
+        src={staticFile(
+          kandou ? "audio/kandou/bgm.wav" : "audio/moshimo/bgm.wav",
+        )}
         loop
         volume={(f) =>
-          (story.voice ? 0.14 : 0.22) *
+          (kandou ? 0.2 : story.voice ? 0.14 : 0.22) *
           interpolate(f, [0, 6, total - 12, total], [0.7, 1, 1, 0.7], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
@@ -286,7 +346,10 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
               durationInFrames={15}
               layout="none"
             >
-              <Audio src={staticFile("audio/moshimo/pop.wav")} volume={0.35} />
+              <Audio
+                src={staticFile("audio/moshimo/pop.wav")}
+                volume={kandou ? 0.12 : 0.35}
+              />
             </Sequence>
           ) : null}
           {x.thought ? (
@@ -304,7 +367,7 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
               />
             </Sequence>
           ) : null}
-          {x.kind === "choice" || x.kind === "ask"
+          {x.kind === "choice" || (x.kind === "ask" && !kandou)
             ? [4, 14].map((d) => (
                 <Sequence
                   key={d}

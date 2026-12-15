@@ -5,6 +5,7 @@ import { MoshimoVideo } from "./lib/moshimo/MoshimoVideo";
 import { storyDuration } from "./lib/moshimo/story";
 import { story as templateStory } from "./videos/moshimo/_template/story";
 import { story as asakatsu } from "./videos/moshimo/asakatsu/story";
+import { story as yukkuri } from "./videos/kandou/yukkuri/story";
 import { SetPreview, setStory } from "./videos/moshimo/SetsPreview";
 import { Actions, ACTIONS_DURATION, Faces, Lineup, Wardrobe } from "./videos/people/PeoplePreview";
 
@@ -29,6 +30,9 @@ export const RemotionRoot: React.FC = () => {
         <Composition id="People-Actions" component={Actions} durationInFrames={ACTIONS_DURATION} fps={FPS} width={W} height={H} />
         <Composition id="People-Wardrobe" component={Wardrobe} durationInFrames={90} fps={FPS} width={W} height={H} />
         <Composition id="People-Faces" component={Faces} durationInFrames={90} fps={FPS} width={W} height={H} />
+      </Folder>
+      <Folder name="Kandou">
+        <Composition id="Kandou-Yukkuri" component={MoshimoVideo} defaultProps={{ story: yukkuri }} durationInFrames={storyDuration(yukkuri)} fps={FPS} width={W} height={H} />
       </Folder>
       <Folder name="Moshimo">
         <Composition id="Moshimo-Asakatsu" component={MoshimoVideo} defaultProps={{ story: asakatsu }} durationInFrames={storyDuration(asakatsu)} fps={FPS} width={W} height={H} />

@@ -18,7 +18,19 @@ export type PersonProps = {
   frame?: number; // まばたき用
   seed?: number; // まばたきのタイミングをずらす
   shadow?: boolean;
+  /**
+   * スプーン：hand＝右手に持つ、fall＝手から床へ落ちている途中（k は 0→1）、floor＝足元の床に落ちている
+   */
+  spoon?: { state: "hand" | "fall" | "floor" | "none"; k: number };
 };
+
+/** スプーン（柄＋丸い先） */
+const Spoon: React.FC<{ p?: Vec3; r?: Vec3 }> = ({ p, r }) => (
+  <group position={p} rotation={r}>
+    <Pill rad={0.012} len={0.16} c="#C9CED6" />
+    <Ball rad={0.028} s={[1, 1.3, 0.45]} p={[0, 0.095, 0]} c="#C9CED6" />
+  </group>
+);
 
 const shade = (hex: string, k: number) => {
   const n = parseInt(hex.slice(1), 16);
@@ -28,7 +40,7 @@ const shade = (hex: string, k: number) => {
 
 const HEAD_WIDE = 1.06; // 頭は少し横長（おもち型）
 
-export const Person: React.FC<PersonProps> = ({ look, pose = REST, expression = "normal", position = [0, 0, 0], facing = 0, frame = 0, seed = 0, shadow = true }) => {
+export const Person: React.FC<PersonProps> = ({ look, pose = REST, expression = "normal", position = [0, 0, 0], facing = 0, frame = 0, seed = 0, shadow = true, spoon }) => {
   const b = BODIES[look.body];
   const s = b.head;
   const R = s / 2;
@@ -106,6 +118,13 @@ export const Person: React.FC<PersonProps> = ({ look, pose = REST, expression = 
           <meshBasicMaterial color="#000" transparent opacity={0.22} />
         </mesh>
       ) : null}
+      {/* 床に落ちていく／落ちたスプーン（右手の前あたりから床へ） */}
+      {spoon && (spoon.state === "fall" || spoon.state === "floor") ? (
+        <Spoon
+          p={[-b.torsoW * 0.45, spoon.state === "floor" ? 0.02 : 0.02 + (hipY + H * 0.4) * (1 - spoon.k * spoon.k), b.torsoD * 0.9]}
+          r={spoon.state === "floor" ? [Math.PI / 2, 0, 0.6] : [spoon.k * 4, 0, spoon.k * 2]}
+        />
+      ) : null}
       <group position={[0, pose.lift, 0]} rotation={[pose.lean, 0, 0]}>
         <group position={[0, hipY, 0]}>
           {/* 脚（腰が関節）＋丸い靴 */}
@@ -128,12 +147,20 @@ export const Person: React.FC<PersonProps> = ({ look, pose = REST, expression = 
             {/* ズボン・スカートの腰まわり（胴の下半分を下の服の色に） */}
             {!dress ? <Ball rad={1} s={[b.torsoW / 2 + 0.006, H * 0.3, b.torsoD / 2 + 0.006]} p={[0, H * 0.14, 0]} c={skirt ? skirtColor : look.bottomColor} seg={28} /> : null}
             {front}
+            {/* マフラー（首まわりの輪＋前に垂れる端） */}
+            {look.scarf ? (
+              <group>
+                <Ball rad={1} s={[b.torsoW * 0.42, H * 0.12, b.torsoD * 0.5]} p={[0, H * 0.95, 0]} c={look.scarf} seg={24} />
+                <Pill rad={b.torsoW * 0.07} len={H * 0.45} p={[b.torsoW * 0.15, H * 0.72, frontZ(H * 0.72) + 0.02]} r={[0.1, 0, 0.08]} c={look.scarf} />
+              </group>
+            ) : null}
             {/* 腕（肩が関節）＋丸い手 */}
             {[1, -1].map((side) => (
               <group key={`arm${side}`} position={[side * armX, shoulderY, 0]} rotation={armRot(side === 1 ? pose.armL : pose.armR, side)}>
                 <Pill rad={armR} len={b.armLen} p={[0, -b.armLen / 2 + armR, 0]} c={shortSleeve ? look.skin : look.topColor} />
                 {shortSleeve ? <Pill rad={armR * 1.3} len={b.armLen * 0.45} p={[0, -b.armLen * 0.12, 0]} c={look.topColor} /> : null}
                 <Ball rad={armR * 1.3} p={[0, -b.armLen + armR * 0.9, 0]} c={look.skin} />
+                {side === -1 && spoon?.state === "hand" ? <Spoon p={[0, -b.armLen + armR * 0.2, armR * 1.4]} r={[-1.2, 0, 0]} /> : null}
               </group>
             ))}
             {/* 頭（首を軸に回る。老人は前かがみの分だけ顔を起こす） */}

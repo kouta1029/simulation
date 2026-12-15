@@ -50,7 +50,13 @@ for key, c in script["cast"].items():
         sys.exit(f"cast.{key}.voice: 「{name}」は voices.json にありません")
     voices[key] = name
 narrator = cfg["narrator"]
-sp = cfg["speed"]
+sp = dict(cfg["speed"])
+series = script.get("series", "moshimo")
+if series in cfg.get("series", {}):  # シリーズごとのナレーターと速さ（感動ストーリーは落ち着いた声でゆっくり）
+    sc = cfg["series"][series]
+    narrator = sc.get("narrator", narrator)
+    sp["narration"] = sc.get("narrationSpeed", sp["narration"])
+    sp["line"] = sc.get("lineSpeed", sp["line"])
 
 def clean(t):
     return t.replace("【", "").replace("】", "").replace("\n", "")
@@ -64,7 +70,10 @@ for i, b in enumerate(script["beats"]):
     if kind == "stamp":
         parts.append(("stamp", clean(script["stamp"]) + "。", narrator, None))
     if kind == "ask":
-        parts.append(("ask", clean(script["ask"]) + "　AかBか、コメントで教えてね。", narrator, None))
+        tail = "　コメントで教えてください。" if series == "kandou" else "　AかBか、コメントで教えてね。"
+        parts.append(("ask", clean(script["ask"]) + tail, narrator, None))
+    if kind == "message":
+        parts.append(("m", b["message"].replace("\n", ""), narrator, None))
     if b.get("narration") and kind != "ask":
         parts.append(("n", b["narration"], narrator, None))
     if b.get("line"):

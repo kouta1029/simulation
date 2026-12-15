@@ -13,6 +13,7 @@ export type Actor = {
   name: string; // 吹き出しに出す名前（「あなた」「同僚」など）
   at: [number, number]; // 最初の立ち位置 [x, z]
   facing?: number; // 最初の向き [rad]（0=カメラ側）
+  spoon?: boolean; // 最初からスプーンを持っている
 };
 
 /** 1つの beat での、1人ぶんの指示（書かなかった項目は前の beat のまま） */
@@ -23,10 +24,14 @@ export type Act = {
   facing?: number; // 向き
   lookAt?: string; // この人の方を向く
   hide?: boolean; // 画面から消す
+  spoon?: "hand" | "none"; // スプーンを持たせる／なくす
+  pick?: string; // この人の落としたスプーンを拾って返す（do: "pickup" と一緒に使う）
 };
 
 export type Beat = {
-  kind?: "open" | "choice" | "story" | "stamp" | "ask";
+  kind?: "open" | "choice" | "story" | "stamp" | "ask" | "message";
+  message?: string; // kind: "message" のカードの文（手書き風。ナレーションが読む）
+  tint?: "sepia" | "none"; // 画面の色味（思い出はセピア）。書かなければ前の beat のまま
   narration?: string; // ナレーション（字幕）
   line?: { who: string; text: string }; // セリフ（吹き出し）
   thought?: { who: string; text: string }; // 心の声（雲形の吹き出し。口は動かない）
@@ -39,7 +44,7 @@ export type Beat = {
 
 /** 声（scripts/moshimo_voice.py が作る manifest.json） */
 export type VoicePart = {
-  part: "title" | "n" | "l" | "t" | "stamp" | "ask";
+  part: "title" | "n" | "l" | "t" | "stamp" | "ask" | "m";
   file: string;
   sec: number;
   who: string | null;
@@ -51,7 +56,15 @@ export type VoiceManifest = {
   beats: VoicePart[][];
 };
 
+/** シリーズ：moshimo＝「もしも〜」（皮肉なオチ・A/B）、kandou＝感動ストーリー（メッセージカード・自由な問いかけ） */
+export type Series = "moshimo" | "kandou";
+
+/** セットに置く小物（家具） */
+export type Prop = { type: "table" | "chair"; at: [number, number]; facing?: number };
+
 export type Story = {
+  series?: Series;
+  props?: Prop[];
   id: string;
   title: string; // 【】で囲んだ部分がキーワードの色になる
   situation: string; // タイトルの下の1行（あなた視点）
@@ -73,11 +86,12 @@ const MIN_SEC: Record<NonNullable<Beat["kind"]>, number> = {
   story: 1.6,
   stamp: 2.4,
   ask: 3.6,
+  message: 4.0,
 };
 const TIME_JUMP_SEC = 1.0;
 
 const textOf = (b: Beat) =>
-  (b.narration ?? "") + (b.line?.text ?? "") + (b.thought?.text ?? "");
+  (b.narration ?? "") + (b.line?.text ?? "") + (b.thought?.text ?? "") + (b.message ?? "");
 
 const GAP = 6; // 声と声のあいだ [フレーム]
 const TAIL = 0.6; // 最後の声のあとの余白 [秒]
@@ -85,7 +99,7 @@ const TAIL = 0.6; // 最後の声のあとの余白 [秒]
 /** beat の中で、声（と字幕・吹き出し）が始まるフレーム */
 const textStartOf = (b: Beat) =>
   (b.time ? 30 : 0) +
-  (b.kind === "stamp" ? 5 : b.kind === "open" ? 6 : b.kind === "ask" ? 4 : 0);
+  (b.kind === "stamp" ? 5 : b.kind === "open" ? 6 : b.kind === "ask" ? 4 : b.kind === "message" ? 10 : 0);
 
 export type TimedPart = VoicePart & { at: number; frames: number };
 
@@ -153,6 +167,21 @@ export const clockAt = (beats: Timed[], index: number) => {
   return 600;
 };
 
+/** その beat での色味（前の beat から引き継ぐ） */
+const tintOf = (beats: Beat[], index: number): number => {
+  for (let i = index; i >= 0; i--) if (beats[i].tint) return beats[i].tint === "sepia" ? 1 : 0;
+  return 0;
+};
+/** フレームでのセピアの強さ 0〜1（切り替わりは12フレームでふわっと） */
+export const sepiaAt = (beats: Timed[], frame: number) => {
+  const b = beatAt(beats, frame);
+  const cur = tintOf(beats, b.index);
+  const prev = b.index > 0 ? tintOf(beats, b.index - 1) : cur;
+  const k = ease((frame - b.start) / 12);
+  return prev + (cur - prev) * k;
+};
+export const firstSepia = (beats: Beat[]) => tintOf(beats, 0);
+
 export const storyDuration = (s: Story) =>
   timeBeats(s).reduce((sum, b) => sum + b.dur, 0);
 
@@ -172,7 +201,14 @@ type State = {
   action: Action;
   face: Expression;
   hide: boolean;
+  spoon: "hand" | "floor" | "none";
 };
+
+/** 座ったままの動作（次の場面でも座ったままにする） */
+const SEATED: Action[] = ["sit", "eat", "shakyeat", "drop", "pickup"];
+const restOf = (a: Action): Action => (SEATED.includes(a) ? "sit" : "idle");
+
+export type SpoonView = { state: "hand" | "fall" | "floor" | "none"; k: number };
 
 export type ActorFrame = {
   key: string;
@@ -184,6 +220,7 @@ export type ActorFrame = {
   hide: boolean;
   head: number; // 頭の中心の高さ（吹き出し・カメラ用）
   talking: boolean;
+  spoon: SpoonView;
 };
 
 const WALK_SPEED = 1.3; // [単位/秒]
@@ -199,6 +236,7 @@ const statesAt = (s: Story, beats: Timed[]) => {
       action: "idle",
       face: "normal",
       hide: false,
+      spoon: a.spoon ? "hand" : "none",
     };
   const starts: Record<string, State>[] = [];
   let cur = first;
@@ -222,11 +260,14 @@ const statesAt = (s: Story, beats: Timed[]) => {
         x: to ? to[0] : st.x,
         z: to ? to[1] : st.z,
         facing,
-        action: act?.do ?? (st.action === "sit" ? "sit" : "idle"),
+        action: act?.do ?? restOf(st.action),
         face: act?.face ?? st.face,
         hide: act?.hide ?? st.hide,
+        spoon: act?.spoon ?? (act?.do === "drop" && st.spoon === "hand" ? "floor" : st.spoon),
       };
     }
+    // 拾って返す：pick に書かれた人のスプーンは、その人の手に戻る
+    for (const a of Object.values(b.acts ?? {})) if (a.pick && next[a.pick]?.spoon === "floor") next[a.pick].spoon = "hand";
     cur = next;
   }
   starts.push(cur); // 最後の beat の終わり
@@ -259,8 +300,8 @@ export const actorsAt = (
     let x = st.x;
     let z = st.z;
     let facing = starts[b.index + 1][key].facing;
-    let action: Action =
-      act.do ?? (st.action === "sit" ? "sit" : talking ? "talk" : "idle");
+    const seated = SEATED.includes(st.action);
+    let action: Action = act.do ?? (seated ? "sit" : talking ? "talk" : "idle");
     // 歩いて移動
     if (act.to) {
       const dist = Math.hypot(act.to[0] - st.x, act.to[1] - st.z);
@@ -300,6 +341,7 @@ export const actorsAt = (
       hide: act.hide ?? st.hide,
       head: heightOf(body) - body.head / 2 + pose.lift + pose.sit * Math.max(0, SEAT_H - body.legLen), // 座ると座面の高さまで上がる
       talking,
+      spoon: spoonView(b, key, st, local),
     };
   });
 };
@@ -307,10 +349,21 @@ export const actorsAt = (
 const beatAction = (b: Timed, key: string, st: State): Action => {
   const act = b.acts?.[key];
   if (act?.to) return "idle";
-  return (
-    act?.do ??
-    (st.action === "sit" ? "sit" : b.line?.who === key ? "talk" : "idle")
-  );
+  return act?.do ?? (SEATED.includes(st.action) ? "sit" : b.line?.who === key ? "talk" : "idle");
+};
+
+/** スプーンの見え方：落とす動作の最中は落下、拾う動作の途中で手に戻る */
+const spoonView = (b: Timed, key: string, st: State, local: number): SpoonView => {
+  const act = b.acts?.[key];
+  if (act?.spoon) return { state: act.spoon, k: 0 };
+  if (act?.do === "drop" && st.spoon === "hand") {
+    const k = Math.min(1, Math.max(0, (local - 3) / 12));
+    return local < 3 ? { state: "hand", k: 0 } : k < 1 ? { state: "fall", k } : { state: "floor", k: 1 };
+  }
+  if (st.spoon === "floor" && Object.values(b.acts ?? {}).some((a) => a.pick === key)) {
+    return local < 20 ? { state: "floor", k: 1 } : { state: "hand", k: 0 };
+  }
+  return { state: st.spoon, k: 0 };
 };
 
 /** カメラ計算用：beat の終わりの位置 */

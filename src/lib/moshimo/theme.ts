@@ -1,6 +1,9 @@
 import { loadFont } from "@remotion/google-fonts/NotoSansJP";
+import { loadFont as loadHand } from "@remotion/google-fonts/KleeOne";
 
 export const { fontFamily } = loadFont("normal", { weights: ["700", "900"] });
+/** 手書き風（感動ストーリーのメッセージカード） */
+export const { fontFamily: handFont } = loadHand("normal", { weights: ["600"] });
 
 export const W = 1080;
 export const H = 1920;
@@ -20,4 +23,13 @@ export const C = {
   shadow: "0 4px 14px rgba(0,0,0,0.55)",
   outline:
     "-3px -3px 0 #1C2230, 3px -3px 0 #1C2230, -3px 3px 0 #1C2230, 3px 3px 0 #1C2230, 0 3px 0 #1C2230, 0 -3px 0 #1C2230, 3px 0 0 #1C2230, -3px 0 0 #1C2230",
+};
+
+/** 感動ストーリー用の色 */
+export const K = {
+  cream: "#FFF6E6",
+  paper: "#FFFDF7",
+  ink: "#4A3B32",
+  key: "#FFD59A", // タイトルのキーワード（やわらかい橙）
+  shadow: "0 4px 16px rgba(40,25,10,0.55)",
 };

@@ -1,0 +1,195 @@
+{
+ "voices": {
+  "kid": "ずんだもん",
+  "dad": "玄野武宏",
+  "you": "白上虎太郎",
+  "old": "ちび式じい"
+ },
+ "narrator": "冥鳴ひまり",
+ "credits": [
+  "冥鳴ひまり",
+  "ずんだもん",
+  "玄野武宏",
+  "白上虎太郎",
+  "ちび式じい"
+ ],
+ "beats": [
+  [
+   {
+    "part": "title",
+    "file": "voice/moshimo/yukkuri/00-0-title.wav",
+    "sec": 1.931,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "n",
+    "file": "voice/moshimo/yukkuri/01-0-n.wav",
+    "sec": 2.219,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/yukkuri/02-0-l.wav",
+    "sec": 1.013,
+    "who": "dad"
+   }
+  ],
+  [
+   {
+    "part": "n",
+    "file": "voice/moshimo/yukkuri/03-0-n.wav",
+    "sec": 2.336,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "n",
+    "file": "voice/moshimo/yukkuri/04-0-n.wav",
+    "sec": 2.005,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "t",
+    "file": "voice/moshimo/yukkuri/05-0-t.wav",
+    "sec": 2.197,
+    "who": "you"
+   }
+  ],
+  [
+   {
+    "part": "n",
+    "file": "voice/moshimo/yukkuri/06-0-n.wav",
+    "sec": 1.845,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "t",
+    "file": "voice/moshimo/yukkuri/07-0-t.wav",
+    "sec": 0.747,
+    "who": "you"
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/yukkuri/08-0-l.wav",
+    "sec": 1.259,
+    "who": "you"
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/yukkuri/09-0-l.wav",
+    "sec": 1.621,
+    "who": "dad"
+   }
+  ],
+  [
+   {
+    "part": "t",
+    "file": "voice/moshimo/yukkuri/10-0-t.wav",
+    "sec": 1.525,
+    "who": "you"
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/yukkuri/11-0-l.wav",
+    "sec": 1.493,
+    "who": "you"
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/yukkuri/12-0-l.wav",
+    "sec": 0.907,
+    "who": "old"
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/yukkuri/13-0-l.wav",
+    "sec": 2.144,
+    "who": "old"
+   }
+  ],
+  [
+   {
+    "part": "n",
+    "file": "voice/moshimo/yukkuri/14-0-n.wav",
+    "sec": 1.856,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/yukkuri/15-0-l.wav",
+    "sec": 1.013,
+    "who": "dad"
+   }
+  ],
+  [
+   {
+    "part": "n",
+    "file": "voice/moshimo/yukkuri/16-0-n.wav",
+    "sec": 2.784,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "n",
+    "file": "voice/moshimo/yukkuri/17-0-n.wav",
+    "sec": 1.024,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/yukkuri/18-0-l.wav",
+    "sec": 2.037,
+    "who": "you"
+   }
+  ],
+  [
+   {
+    "part": "l",
+    "file": "voice/moshimo/yukkuri/19-0-l.wav",
+    "sec": 1.12,
+    "who": "old"
+   }
+  ],
+  [],
+  [
+   {
+    "part": "m",
+    "file": "voice/moshimo/yukkuri/21-0-m.wav",
+    "sec": 3.776,
+    "who": null
+   }
+  ],
+  [
+   {
+    "part": "ask",
+    "file": "voice/moshimo/yukkuri/22-0-ask.wav",
+    "sec": 5.813,
+    "who": null
+   }
+  ]
+ ]
+}
