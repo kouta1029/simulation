@@ -1,3 +1,5 @@
+import type { Cut3DSpec } from "./render3d/Town3DScene";
+
 export type AspectMode = "short" | "wide";
 
 export type BgmMood = "melancholy" | "tension" | "warm" | "silence";
@@ -68,11 +70,13 @@ export type EpisodeConfig = {
   title: string;
   ruleHook: string;
   manifest: VoiceManifest;
-  /** Roblox Studio録画を public/footage/<id>/ に置いた場合に true に切り替える */
+  /** Roblox Studio録画を public/footage/<id>/ に置いた場合に優先使用 */
   footageFiles?: {
     short?: string;
     wide?: string;
   };
+  /** 録画素材未配置時に Remotion + Three.js で本番3Dレンダリングするための演出定義 */
+  scenes3d?: Record<string, Cut3DSpec>;
   cuts: Record<string, CutOverlayConfig>;
 };
 

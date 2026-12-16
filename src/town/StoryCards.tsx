@@ -75,9 +75,9 @@ export const LetterCardOverlay: React.FC<{
         position: "absolute",
         inset: 0,
         display: "flex",
-        alignItems: "center",
+        alignItems: "flex-start",
         justifyContent: "center",
-        paddingBottom: aspect === "short" ? 200 : 80,
+        paddingTop: aspect === "short" ? 340 : 140,
         pointerEvents: "none",
         opacity: exitOpacity,
       }}
@@ -85,22 +85,22 @@ export const LetterCardOverlay: React.FC<{
       <div
         style={{
           fontFamily,
-          width: aspect === "short" ? 780 : 860,
+          width: aspect === "short" ? 760 : 860,
           background: COLORS.paperBg,
           color: COLORS.paperInk,
-          borderRadius: 12,
-          padding: "36px 42px",
+          borderRadius: 14,
+          padding: "28px 34px",
           border: "3px solid #D7C6A5",
           boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
-          transform: `scale(${0.86 + 0.14 * pop}) rotate(-1.2deg)`,
+          transform: `scale(${0.86 + 0.14 * pop}) rotate(-1.0deg)`,
         }}
       >
         <div
           style={{
-            fontSize: 22,
+            fontSize: 20,
             fontWeight: 700,
             color: "#8A6D3B",
-            marginBottom: 14,
+            marginBottom: 10,
             letterSpacing: "0.08em",
           }}
         >
@@ -108,9 +108,9 @@ export const LetterCardOverlay: React.FC<{
         </div>
         <div
           style={{
-            fontSize: aspect === "short" ? 34 : 32,
+            fontSize: aspect === "short" ? 30 : 32,
             fontWeight: 700,
-            lineHeight: 1.65,
+            lineHeight: 1.6,
             whiteSpace: "pre-line",
           }}
         >

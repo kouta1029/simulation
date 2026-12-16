@@ -1,5 +1,6 @@
 import manifestJson from "../../../../public/voice/ep01-shared-letter/manifest.json";
 import { EpisodeConfig, VoiceManifest } from "../../types";
+import { EP01_SCENES_3D } from "./scenes3d";
 
 const manifest = manifestJson as VoiceManifest;
 
@@ -8,6 +9,7 @@ export const EP01_CONFIG: EpisodeConfig = {
   title: "名前に1文字でも同じ文字があると、絶対に付き合えない町",
   ruleHook: "ルール：名前に『1文字でも同じ文字』があると絶対に付き合えない",
   manifest,
+  scenes3d: EP01_SCENES_3D,
   // Roblox Studio録画後に以下を有効化すると自動で映像が差し替わります:
   // footageFiles: {
   //   short: "footage/ep01-shared-letter/short.mp4",

@@ -15,6 +15,7 @@ import {
   WhiteFlashOverlay,
 } from "./StoryCards";
 import { SubtitleOverlay } from "./SubtitleOverlay";
+import { Town3DScene } from "./render3d/Town3DScene";
 import { FPS } from "./theme";
 import { AspectMode, BgmMood, EpisodeConfig } from "./types";
 
@@ -126,14 +127,22 @@ export const EpisodeComposer: React.FC<EpisodeComposerProps> = ({
               name={`${line.cutId} (${line.beat})`}
               durationInFrames={line.frames}
             >
-              {/* 録画素材未配置時はストーリーボードプレビューを表示 */}
+              {/* 録画素材未配置時は内蔵3D Roblox風レンダラー（未定義時のみストーリーボード）を表示 */}
               {!footageRel ? (
-                <StoryboardFallbackBg
-                  cutId={line.cutId}
-                  beat={line.beat}
-                  stageHint={cutCfg.stageHint}
-                  bgmMood={cutCfg.bgmMood}
-                />
+                episode.scenes3d?.[line.cutId] ? (
+                  <Town3DScene
+                    spec={episode.scenes3d[line.cutId]}
+                    durationFrames={line.frames}
+                    aspect={aspect}
+                  />
+                ) : (
+                  <StoryboardFallbackBg
+                    cutId={line.cutId}
+                    beat={line.beat}
+                    stageHint={cutCfg.stageHint}
+                    bgmMood={cutCfg.bgmMood}
+                  />
+                )
               ) : null}
 
               {/* VOICEVOX ナレーション音声（実WAVがある場合のみ再生） */}

@@ -108,15 +108,16 @@ if (manifest.estimated) {
 const footageDir = path.join("public/footage", episodeId);
 const hasShortFootage = fs.existsSync(path.join(footageDir, "short.mp4"));
 const hasWideFootage = fs.existsSync(path.join(footageDir, "wide.mp4"));
-if (!hasShortFootage && !hasWideFootage) {
-  warnings.push(`Roblox Studio 録画素材が未配置です（${footageDir}/short.mp4 または wide.mp4）— 現在はストーリーボードプレビューモード`);
+const hasBuiltin3D = fs.existsSync(path.join("src/town/episodes", episodeId, "scenes3d.ts"));
+if (!hasShortFootage && !hasWideFootage && !hasBuiltin3D) {
+  warnings.push(`映像素材が未配置です（${footageDir}/short.mp4 または scenes3d.ts）`);
 }
 
 console.log(`=== QA Report: ${episodeId} ===`);
 console.log(`Cuts    : ${manifest.lines.length}`);
 console.log(`Duration: ${manifest.totalSeconds}s (${manifest.totalFrames} frames @ ${manifest.fps}fps)`);
 console.log(`Credits : ${(manifest.credits ?? []).join(" / ")}`);
-console.log(`Footage : short=${hasShortFootage ? "OK" : "pending"}, wide=${hasWideFootage ? "OK" : "pending"}`);
+console.log(`Visuals : builtin3d=${hasBuiltin3D ? "READY" : "none"}, studioShort=${hasShortFootage ? "OK" : "none"}, studioWide=${hasWideFootage ? "OK" : "none"}`);
 
 if (warnings.length > 0) {
   console.log("\nWarnings:");

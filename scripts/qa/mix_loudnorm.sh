@@ -21,7 +21,7 @@ mkdir -p "$(dirname "$OUT_FILE")"
 ffmpeg -y -i "$IN_FILE" \
   -c:v copy \
   -af "loudnorm=I=-14:TP=-1.5:LRA=11" \
-  -c:a aac -b:a 192k \
+  -c:a aac -ar 48000 -b:a 192k \
   -movflags +faststart \
   "$OUT_FILE"
 

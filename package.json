@@ -35,9 +35,9 @@
     "ep01:estimate": "node scripts/tts/voicevox.mjs --estimate src/town/episodes/ep01-shared-letter/narration.json public/voice/ep01-shared-letter && node scripts/roblox/gen_timeline.mjs ep01-shared-letter",
     "ep01:voice": "node scripts/tts/voicevox.mjs src/town/episodes/ep01-shared-letter/narration.json public/voice/ep01-shared-letter && node scripts/roblox/gen_timeline.mjs ep01-shared-letter",
     "ep01:qa": "node scripts/qa/check_episode.mjs ep01-shared-letter",
-    "render:ep01-short": "remotion render Ep01-Short out/ep01-short.raw.mp4",
-    "render:ep01-wide": "remotion render Ep01-Wide out/ep01-wide.raw.mp4",
-    "render:vol01": "remotion render Compilation-Vol01 out/vol01-name-romance.raw.mp4"
+    "render:ep01-short": "remotion render Ep01-Short out/ep01-short.raw.mp4 --gl=swangle",
+    "render:ep01-wide": "remotion render Ep01-Wide out/ep01-wide.raw.mp4 --gl=swangle",
+    "render:vol01": "remotion render Compilation-Vol01 out/vol01-name-romance.raw.mp4 --gl=swangle"
   },
   "allowScripts": {
     "esbuild": false

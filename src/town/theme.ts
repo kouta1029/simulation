@@ -2,7 +2,8 @@ import { loadFont } from "@remotion/google-fonts/NotoSansJP";
 import { AspectMode } from "./types";
 
 export const { fontFamily } = loadFont("normal", {
-  weights: ["500", "700", "900"],
+  weights: ["700", "900"],
+  ignoreTooManyRequestsWarning: true,
 });
 
 export const FPS = 30;
@@ -12,12 +13,12 @@ export const DIMENSIONS: Record<AspectMode, { width: number; height: number }> =
   wide: { width: 1920, height: 1080 },
 };
 
-// YouTube Shorts UI（上タイトル・右ボタン・下説明欄）を確実に回避する領域
+// YouTube Shorts UI（上タイトル・右ボタン・下説明欄）を回避しつつ3D芝居を隠さない領域
 export const SAFE_SHORT = {
-  top: 260,
-  bottom: 1920 - 540,
-  left: 56,
-  right: 1080 - 168,
+  top: 210,
+  bottom: 1920 - 340,
+  left: 48,
+  right: 1080 - 132,
 };
 
 // 16:9 長尺総集編のシネマ安全領域
