@@ -1,26 +1,27 @@
-# シミュレーション動画
+# Roblox風ショート物語アニメ「この町では…」制作リポジトリ
 
-YouTube向けシミュレーション動画を [Remotion](https://www.remotion.dev/)（Reactで動画を作るツール）で制作するリポジトリです。
-1本ごとに `src/videos/<動画名>/` にまとめ、`src/Root.tsx` に登録します。
+日本語市場向け YouTube ショート物語アニメ（2分40秒〜2分55秒）およびテーマ別長尺総集編（16:9）を、**Roblox Studio × Remotion ハイブリッド**で制作するためのリポジトリです。
 
-## 使い方
+## ドキュメント
+
+| ドキュメント | 内容 |
+|---|---|
+| [docs/channel-strategy.md](docs/channel-strategy.md) | チャンネル新方針・固定案内人「ノア」設定・7ビート脚本設計・総集編戦略 |
+| [docs/architecture.md](docs/architecture.md) | Roblox Studio（Rojo / Luau自動演出）× Remotion 仕上げ・音声/BGMパイプライン設計 |
+| [docs/episodes/ep01-shared-letter.md](docs/episodes/ep01-shared-letter.md) | 第1話「名前に1文字でも同じ文字があると、絶対に付き合えない町」企画・フル台本案 |
+
+## 制作フロー概要
+
+1. **音声先録り（VOICEVOX）**：台本JSONからナレーションWAVと `manifest.json`（各カットの確定秒数）を生成
+2. **Roblox Studio 収録**：`manifest.json` から生成したタイムラインを Rojo 同期し、`Director.luau` で自動再生・録画
+3. **Remotion 仕上げ＆総集編化**：録画素材・VOICEVOX音声・独自合成オルゴールBGM/SE・字幕・演出カードを統合し、`-14 LUFS` へ正規化して書き出し
+
+## 開発コマンド
 
 ```bash
 npm i
-npm run dev              # Remotion Studio でプレビュー（http://localhost:3000）
-npm run render:checkout  # out/checkout-short-3d.mp4 に書き出し
+npm run dev    # Remotion Studio でプレビュー
+npm run lint   # ESLint + TypeScript 型チェック
 ```
 
-### ナレーションの作り直し（VOICEVOX）
-
-VOICEVOX エンジンを起動して（例：`docker run -p 50021:50021 voicevox/voicevox_engine:cpu-latest`）、台本JSONを音声化します。
-
-```bash
-node scripts/voicevox.mjs scripts/narration-checkout.json public/voice/checkout
-```
-
-## 動画一覧
-
-| 動画 | 形式 | 場所 | 台本・メモ |
-|---|---|---|---|
-| レジ1台 vs 4台（待ち行列） | ショート 1080×1920・約37秒（3D・BGMつき） | `src/videos/checkout/` | [docs/checkout.md](docs/checkout.md) |
+> 過去の3Dシミュレーション動画構成は Git タグ `archive/simulation-checkout` に退避済みです。

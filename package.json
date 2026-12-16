@@ -1,7 +1,7 @@
 {
   "name": "simulation-videos",
   "version": "1.0.0",
-  "description": "シミュレーション動画（Remotion）",
+  "description": "Roblox風ショート物語アニメ制作プロジェクト（Roblox Studio × Remotion）",
   "repository": {},
   "license": "UNLICENSED",
   "engines": {
@@ -30,8 +30,7 @@
     "dev": "remotion studio",
     "build": "remotion bundle",
     "upgrade": "remotion upgrade",
-    "lint": "eslint src && tsc",
-    "render:checkout": "remotion render CheckoutShort out/checkout-short-3d.mp4 --gl=swangle"
+    "lint": "eslint src && tsc"
   },
   "allowScripts": {
     "esbuild": false

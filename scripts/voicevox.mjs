@@ -1,5 +1,5 @@
 // VOICEVOX エンジン（http://localhost:50021）で台本を音声化する。
-// 使い方: node scripts/voicevox.mjs scripts/narration-checkout.json public/voice/checkout
+// 使い方: node scripts/voicevox.mjs <narration.json> public/voice/<episode-id>
 import fs from "node:fs";
 import path from "node:path";
 

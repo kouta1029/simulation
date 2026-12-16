@@ -1,31 +1,9 @@
-import { Composition, Folder } from "remotion";
-import { CHECKOUT_DURATION, CheckoutVideo, SCENES } from "./videos/checkout/CheckoutVideo";
-import { FPS, H, W } from "./videos/checkout/theme";
+import React from "react";
 
+/**
+ * 新方針（Roblox Studio × Remotion ハイブリッド）のコンポジション登録ルート。
+ * Phase 1 実装時に各話ショート（9:16）とテーマ別総集編（16:9）をここへ登録する。
+ */
 export const RemotionRoot: React.FC = () => {
-  return (
-    <>
-      <Folder name="Checkout-Scenes">
-        {SCENES.map((s, i) => (
-          <Composition
-            key={s.name}
-            id={`Checkout-${i + 1}`}
-            component={s.component}
-            durationInFrames={s.durationInFrames}
-            fps={FPS}
-            width={W}
-            height={H}
-          />
-        ))}
-      </Folder>
-      <Composition
-        id="CheckoutShort"
-        component={CheckoutVideo}
-        durationInFrames={CHECKOUT_DURATION}
-        fps={FPS}
-        width={W}
-        height={H}
-      />
-    </>
-  );
+  return null;
 };
