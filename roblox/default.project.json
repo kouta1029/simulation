@@ -1,0 +1,24 @@
+{
+  "name": "InThisTownStudio",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "TownEngine": {
+        "$path": "src/engine"
+      },
+      "Episodes": {
+        "$path": "src/episodes"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "DirectorRunner": {
+          "$path": "src/client/DirectorRunner.client.luau"
+        }
+      }
+    }
+  }
+}
