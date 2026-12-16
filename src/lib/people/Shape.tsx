@@ -82,6 +82,22 @@ export const Cyl: React.FC<Common & { top: number; bottom: number; h: number; s?
   );
 };
 
+/** 箱（ブロック人形用）。sz は [幅, 高さ, 奥行き] */
+export const Cube: React.FC<Common & { sz: [number, number, number] }> = ({ p, r, c, line = true, flat, sz }) => (
+  <group position={p} rotation={r}>
+    <mesh>
+      <boxGeometry args={sz} />
+      <Mat c={c} flat={flat} />
+    </mesh>
+    {line ? (
+      <mesh scale={sz.map((v) => (v + 2 * LINE) / v) as [number, number, number]}>
+        <boxGeometry args={sz} />
+        <Ink />
+      </mesh>
+    ) : null}
+  </group>
+);
+
 /** 輪（めがねなど。xy 平面） */
 export const Ring: React.FC<{ p?: [number, number, number]; r?: [number, number, number]; rad: number; tube: number; c: string }> = ({ p, r, rad, tube, c }) => (
   <mesh position={p} rotation={r}>

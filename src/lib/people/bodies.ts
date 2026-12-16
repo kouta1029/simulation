@@ -15,6 +15,7 @@ export type Body = {
   legLen: number; // 脚の長さ（腰の高さ）
   stoop: number; // 前かがみ（老人）[rad]
   female: boolean;
+  sink?: number; // 頭が胴にめり込む量（省略時 HEAD_SINK）
 };
 
 export const BODIES: Record<BodyType, Body> = {
@@ -33,5 +34,22 @@ export const HEAD_SINK = 0.05;
 /** 座ったときの腰の高さ（いす・ソファの座面）。子供は足がぶらぶらする */
 export const SEAT_H = 0.46;
 
+/**
+ * ブロック人形（独自デザイン）の寸法。立方体の頭は大きめ、脚は短め（頭身 約2.5）。
+ * 頭・胴・腕・脚がほぼ同じ大きさになるゲームのアバターの比率にはしない。
+ */
+export const BLOCK_BODIES: Record<BodyType, Body> = {
+  boy: { label: "男の子", head: 0.46, torsoW: 0.36, torsoH: 0.32, torsoD: 0.22, armW: 0.12, armLen: 0.32, legW: 0.15, legLen: 0.26, stoop: 0, female: false, sink: 0 },
+  girl: { label: "女の子", head: 0.46, torsoW: 0.34, torsoH: 0.32, torsoD: 0.21, armW: 0.11, armLen: 0.32, legW: 0.14, legLen: 0.26, stoop: 0, female: true, sink: 0 },
+  man: { label: "男性", head: 0.52, torsoW: 0.5, torsoH: 0.5, torsoD: 0.28, armW: 0.16, armLen: 0.5, legW: 0.21, legLen: 0.42, stoop: 0, female: false, sink: 0 },
+  woman: { label: "女性", head: 0.5, torsoW: 0.44, torsoH: 0.47, torsoD: 0.25, armW: 0.14, armLen: 0.47, legW: 0.18, legLen: 0.42, stoop: 0, female: true, sink: 0 },
+  grandpa: { label: "おじいさん", head: 0.5, torsoW: 0.48, torsoH: 0.46, torsoD: 0.29, armW: 0.15, armLen: 0.46, legW: 0.2, legLen: 0.36, stoop: 0.16, female: false, sink: 0 },
+  grandma: { label: "おばあさん", head: 0.48, torsoW: 0.44, torsoH: 0.43, torsoD: 0.27, armW: 0.14, armLen: 0.43, legW: 0.18, legLen: 0.34, stoop: 0.18, female: true, sink: 0 },
+};
+
+/** 見た目のスタイルに合った寸法（block＝ブロック人形、それ以外＝まるっこい人形） */
+export const bodyOf = (look: { body: BodyType; style?: "round" | "block" }) =>
+  look.style === "block" ? BLOCK_BODIES[look.body] : BODIES[look.body];
+
 /** 立ったときの全体の高さ */
-export const heightOf = (b: Body) => b.legLen + b.torsoH - HEAD_SINK + b.head;
+export const heightOf = (b: Body) => b.legLen + b.torsoH - (b.sink ?? HEAD_SINK) + b.head;

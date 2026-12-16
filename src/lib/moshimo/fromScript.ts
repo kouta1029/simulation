@@ -17,6 +17,7 @@ import { Act, Beat, parseClock, Story, VoiceManifest } from "./story";
 type ScriptLook = Partial<Omit<Look, "body">>;
 
 export type ScriptJson = {
+  style?: "round" | "block"; // 登場人物の描き方（block＝ブロック人形）。cast ごとの look.style より弱い
   series?: string; // "moshimo"（省略時）または "kandou"
   props?: { type: string; at: [number, number]; facing?: number }[];
   title: string;
@@ -133,7 +134,7 @@ export const fromScript = (
       spoon: c.spoon,
       look: makeLook(
         (BODY_TYPES.includes(c.body as BodyType) ? c.body : "man") as BodyType,
-        look,
+        { style: j.style, ...look },
       ),
     };
   }

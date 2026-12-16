@@ -10,7 +10,7 @@ import {
   walkWith,
 } from "../people/actions";
 import { HoldItem } from "../people/Person";
-import { BODIES, heightOf, SEAT_H } from "../people/bodies";
+import { bodyOf, heightOf, SEAT_H } from "../people/bodies";
 import { Expression } from "../people/Face";
 import { Look } from "../people/looks";
 import { Era, SetName } from "../sets";
@@ -426,7 +426,7 @@ export const actorsAt = (
     }
     if (mouthOn) pose = { ...pose, mouth: Math.max(0, Math.sin(local * 0.6)) };
     else if (action === "talk" || talking) pose = { ...pose, mouth: 0 };
-    const body = BODIES[actor.look.body];
+    const body = bodyOf(actor.look);
     return {
       key,
       look: actor.look,
@@ -495,7 +495,7 @@ export const spotsAt = (
   for (const [k, a] of Object.entries(s.cast)) {
     const st = starts[index][k];
     const to = b.acts?.[k]?.to ?? b.acts?.[k]?.at;
-    const body = BODIES[a.look.body];
+    const body = bodyOf(a.look);
     const hidden = b.acts?.[k]?.hide ?? st.hide;
     out[k] = {
       x: to ? to[0] : st.x,

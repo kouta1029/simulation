@@ -4,7 +4,13 @@ import { ThreeCanvas } from "@remotion/three";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { loadFont } from "@remotion/google-fonts/NotoSansJP";
 import { ACTIONS, actionPose, REST } from "../../lib/people/actions";
-import { BODIES, BODY_TYPES, HEAD_SINK, SEAT_H } from "../../lib/people/bodies";
+import {
+  BODIES,
+  BODY_TYPES,
+  bodyOf,
+  HEAD_SINK,
+  SEAT_H,
+} from "../../lib/people/bodies";
 import { EXPRESSIONS } from "../../lib/people/Face";
 import { BASE_LOOKS, makeLook, randomLook } from "../../lib/people/looks";
 import { Person } from "../../lib/people/Person";
@@ -26,26 +32,82 @@ const Lights: React.FC = () => (
 );
 
 /** 正投影の舞台。zoom = 1単位あたりのピクセル */
-const Stage: React.FC<{ zoom: number; children: React.ReactNode }> = ({ zoom, children }) => (
-  <ThreeCanvas width={W} height={H} orthographic camera={{ zoom, position: [0, 0, 50], near: 0.1, far: 200 }} style={{ position: "absolute" }}>
+const Stage: React.FC<{ zoom: number; children: React.ReactNode }> = ({
+  zoom,
+  children,
+}) => (
+  <ThreeCanvas
+    width={W}
+    height={H}
+    orthographic
+    camera={{ zoom, position: [0, 0, 50], near: 0.1, far: 200 }}
+    style={{ position: "absolute" }}
+  >
     <Lights />
     <group rotation={[TILT, 0, 0]}>{children}</group>
   </ThreeCanvas>
 );
 
 /** 画面座標(px) → 舞台の座標（z=0の面） */
-const toWorld = (px: number, py: number, zoom: number): [number, number, number] => [(px - W / 2) / zoom, (H / 2 - py) / zoom / Math.cos(TILT), 0];
+const toWorld = (
+  px: number,
+  py: number,
+  zoom: number,
+): [number, number, number] => [
+  (px - W / 2) / zoom,
+  (H / 2 - py) / zoom / Math.cos(TILT),
+  0,
+];
 
-const Label: React.FC<{ x: number; y: number; children: React.ReactNode; size?: number; color?: string }> = ({ x, y, children, size = 30, color = "#1F2A3A" }) => (
-  <div style={{ position: "absolute", left: x, top: y, transform: "translateX(-50%)", fontFamily, fontWeight: 900, fontSize: size, color, whiteSpace: "nowrap" }}>
+const Label: React.FC<{
+  x: number;
+  y: number;
+  children: React.ReactNode;
+  size?: number;
+  color?: string;
+}> = ({ x, y, children, size = 30, color = "#1F2A3A" }) => (
+  <div
+    style={{
+      position: "absolute",
+      left: x,
+      top: y,
+      transform: "translateX(-50%)",
+      fontFamily,
+      fontWeight: 900,
+      fontSize: size,
+      color,
+      whiteSpace: "nowrap",
+    }}
+  >
     {children}
   </div>
 );
 
 const Title: React.FC<{ text: string; sub?: string }> = ({ text, sub }) => (
-  <div style={{ position: "absolute", top: 40, width: W, textAlign: "center", fontFamily }}>
-    <div style={{ fontWeight: 900, fontSize: 56, color: "#1F2A3A" }}>{text}</div>
-    {sub ? <div style={{ fontWeight: 700, fontSize: 28, color: "#5A6A80", marginTop: 6 }}>{sub}</div> : null}
+  <div
+    style={{
+      position: "absolute",
+      top: 40,
+      width: W,
+      textAlign: "center",
+      fontFamily,
+    }}
+  >
+    <div style={{ fontWeight: 900, fontSize: 56, color: "#1F2A3A" }}>
+      {text}
+    </div>
+    {sub ? (
+      <div
+        style={{
+          fontWeight: 700,
+          fontSize: 28,
+          color: "#5A6A80",
+          marginTop: 6,
+        }}
+      >
+        {sub}
+      </div>
+    ) : null}
   </div>
 );
 
@@ -57,7 +119,9 @@ const VIEWS = [
   { label: "後ろ", facing: Math.PI },
 ];
 
-export const Lineup: React.FC = () => {
+export const Lineup: React.FC<{ style?: "round" | "block" }> = ({
+  style = "round",
+}) => {
   const frame = useCurrentFrame();
   const zoom = 170;
   const rowH = 285;
@@ -71,24 +135,46 @@ export const Lineup: React.FC = () => {
           VIEWS.map((v, c) => (
             <Person
               key={`${bt}${c}`}
-              look={BASE_LOOKS[bt]}
+              look={{ ...BASE_LOOKS[bt], style }}
               pose={actionPose("idle", frame)}
               facing={v.facing}
               frame={frame}
               seed={r * 4 + c}
-              position={toWorld(left0 + c * colW, top0 + (r + 1) * rowH - 20, zoom)}
+              position={toWorld(
+                left0 + c * colW,
+                top0 + (r + 1) * rowH - 20,
+                zoom,
+              )}
             />
           )),
         )}
       </Stage>
       <Title text="基本の6体型" />
       {VIEWS.map((v, c) => (
-        <Label key={v.label} x={left0 + c * colW} y={130} size={30} color="#5A6A80">
+        <Label
+          key={v.label}
+          x={left0 + c * colW}
+          y={130}
+          size={30}
+          color="#5A6A80"
+        >
           {v.label}
         </Label>
       ))}
       {BODY_TYPES.map((bt, r) => (
-        <div key={bt} style={{ position: "absolute", left: 20, top: top0 + r * rowH + rowH / 2 - 30, fontFamily, fontWeight: 900, fontSize: 28, color: "#1F2A3A", writingMode: "vertical-rl" }}>
+        <div
+          key={bt}
+          style={{
+            position: "absolute",
+            left: 20,
+            top: top0 + r * rowH + rowH / 2 - 30,
+            fontFamily,
+            fontWeight: 900,
+            fontSize: 28,
+            color: "#1F2A3A",
+            writingMode: "vertical-rl",
+          }}
+        >
           {BODIES[bt].label}
         </div>
       ))}
@@ -99,12 +185,14 @@ export const Lineup: React.FC = () => {
 // ---------- 2. 基本動作（20種）を同時に再生 ----------
 export const ACTIONS_DURATION = 180;
 
-export const Actions: React.FC = () => {
+export const Actions: React.FC<{ style?: "round" | "block" }> = ({
+  style = "round",
+}) => {
   const frame = useCurrentFrame();
   const zoom = 145;
   const cols = 5;
   const colW = W / cols;
-  const rowH = 290;
+  const rowH = 250;
   const top0 = 150;
   const who = ["man", "woman", "boy", "girl", "grandpa", "grandma"] as const;
   return (
@@ -114,30 +202,66 @@ export const Actions: React.FC = () => {
           const r = Math.floor(i / cols);
           const c = i % cols;
           const bt = who[i % who.length];
-          const pos = toWorld(colW * (c + 0.5), top0 + (r + 1) * rowH - 25, zoom);
-          const b = BODIES[bt];
+          const pos = toWorld(
+            colW * (c + 0.5),
+            top0 + (r + 1) * rowH - 25,
+            zoom,
+          );
+          const b = bodyOf({ body: bt, style });
           const expression =
-            a.id === "cheer" || a.id === "wave" ? "happy" : a.id === "angry" ? "angry" : a.id === "sad" ? "sad" : a.id === "surprised" ? "surprised" : a.id === "think" || a.id === "shrug" ? "worried" : "normal";
+            a.id === "cheer" || a.id === "wave"
+              ? "happy"
+              : a.id === "angry"
+                ? "angry"
+                : a.id === "sad"
+                  ? "sad"
+                  : a.id === "surprised"
+                    ? "surprised"
+                    : a.id === "think" || a.id === "shrug"
+                      ? "worried"
+                      : "normal";
           return (
             <group key={a.id}>
               {a.id === "sit" ? (
                 // いす（座面の高さ＝脚の長さ）
                 <group position={pos} rotation={[0, -0.5, 0]}>
-                  <Box p={[0, SEAT_H - 0.03, 0.02]} s={[b.torsoW + 0.1, 0.06, b.torsoD + 0.25]} c="#9B6A3C" />
-                  <Box p={[0, SEAT_H / 2, 0.02]} s={[0.08, SEAT_H, 0.08]} c="#7A5230" />
-                  <Box p={[0, SEAT_H + 0.3, -b.torsoD / 2 - 0.06]} s={[b.torsoW + 0.1, 0.6, 0.06]} c="#9B6A3C" />
+                  <Box
+                    p={[0, SEAT_H - 0.03, 0.02]}
+                    s={[b.torsoW + 0.1, 0.06, b.torsoD + 0.25]}
+                    c="#9B6A3C"
+                  />
+                  <Box
+                    p={[0, SEAT_H / 2, 0.02]}
+                    s={[0.08, SEAT_H, 0.08]}
+                    c="#7A5230"
+                  />
+                  <Box
+                    p={[0, SEAT_H + 0.3, -b.torsoD / 2 - 0.06]}
+                    s={[b.torsoW + 0.1, 0.6, 0.06]}
+                    c="#9B6A3C"
+                  />
                 </group>
               ) : null}
               <Person
-                look={BASE_LOOKS[bt]}
+                look={{ ...BASE_LOOKS[bt], style }}
                 pose={actionPose(a.id, frame)}
                 expression={expression}
                 facing={-0.5}
                 frame={frame}
                 seed={i}
                 position={pos}
-                hold={a.id === "carry" ? "cup" : a.id === "write" ? "pencil" : "none"}
-                spoon={["eat", "shakyeat"].includes(a.id) ? { state: "hand", k: 0 } : undefined}
+                hold={
+                  a.id === "carry"
+                    ? "cup"
+                    : a.id === "write"
+                      ? "pencil"
+                      : "none"
+                }
+                spoon={
+                  ["eat", "shakyeat"].includes(a.id)
+                    ? { state: "hand", k: 0 }
+                    : undefined
+                }
               />
             </group>
           );
@@ -145,7 +269,12 @@ export const Actions: React.FC = () => {
       </Stage>
       <Title text={`基本動作 ${ACTIONS.length}種`} />
       {ACTIONS.map((a, i) => (
-        <Label key={a.id} x={colW * ((i % cols) + 0.5)} y={top0 + Math.floor(i / cols) * rowH + 18} size={28}>
+        <Label
+          key={a.id}
+          x={colW * ((i % cols) + 0.5)}
+          y={top0 + Math.floor(i / cols) * rowH + 18}
+          size={28}
+        >
           {a.label}
         </Label>
       ))}
@@ -154,7 +283,9 @@ export const Actions: React.FC = () => {
 };
 
 // ---------- 3. 髪型・服装の作り分け ----------
-export const Wardrobe: React.FC = () => {
+export const Wardrobe: React.FC<{ style?: "round" | "block" }> = ({
+  style = "round",
+}) => {
   const frame = useCurrentFrame();
   const zoom = 150;
   const cols = 5;
@@ -168,23 +299,32 @@ export const Wardrobe: React.FC = () => {
           Array.from({ length: cols }).map((_, c) => (
             <Person
               key={`${bt}${c}`}
-              look={randomLook(bt, r * 10 + c + 3)}
+              look={{ ...randomLook(bt, r * 10 + c + 3), style }}
               pose={REST}
               facing={-0.35}
               frame={frame}
               seed={r * 5 + c}
-              position={toWorld(colW * (c + 0.5), top0 + (r + 1) * rowH - 15, zoom)}
+              position={toWorld(
+                colW * (c + 0.5),
+                top0 + (r + 1) * rowH - 15,
+                zoom,
+              )}
             />
           )),
         )}
       </Stage>
-      <Title text="髪型・服装で作り分け" sub="同じ体型から、髪型・服・色・小物を変えて自動で作る" />
+      <Title
+        text="髪型・服装で作り分け"
+        sub="同じ体型から、髪型・服・色・小物を変えて自動で作る"
+      />
     </AbsoluteFill>
   );
 };
 
 // ---------- 4. 表情 ----------
-export const Faces: React.FC = () => {
+export const Faces: React.FC<{ style?: "round" | "block" }> = ({
+  style = "round",
+}) => {
   const frame = useCurrentFrame();
   const zoom = 190;
   const rowsLooks = [
@@ -192,16 +332,23 @@ export const Faces: React.FC = () => {
     makeLook("woman"),
     makeLook("boy", { hair: "spiky" }),
     makeLook("grandma"),
-  ];
+  ].map((l) => ({ ...l, style }));
   const colW = W / EXPRESSIONS.length;
   return (
     <AbsoluteFill style={{ background: BG }}>
-      <ThreeCanvas width={W} height={H} orthographic camera={{ zoom, position: [0, 0, 50] }} style={{ position: "absolute" }}>
+      <ThreeCanvas
+        width={W}
+        height={H}
+        orthographic
+        camera={{ zoom, position: [0, 0, 50] }}
+        style={{ position: "absolute" }}
+      >
         <Lights />
         {rowsLooks.map((look, r) =>
           EXPRESSIONS.map((e, c) => {
-            const b = BODIES[look.body];
-            const headY = b.legLen + b.torsoH - HEAD_SINK + b.head / 2;
+            const b = bodyOf(look);
+            const headY =
+              b.legLen + b.torsoH - (b.sink ?? HEAD_SINK) + b.head / 2;
             const px = colW * (c + 0.5);
             const py = 380 + r * 400;
             const talk = e.id === "normal" && r === 0;
@@ -210,7 +357,10 @@ export const Faces: React.FC = () => {
                 key={`${r}${e.id}`}
                 look={look}
                 expression={e.id}
-                pose={{ ...REST, mouth: talk ? Math.max(0, Math.sin(frame * 0.9)) : 0 }}
+                pose={{
+                  ...REST,
+                  mouth: talk ? Math.max(0, Math.sin(frame * 0.9)) : 0,
+                }}
                 frame={frame}
                 seed={r * 7 + c}
                 shadow={false}

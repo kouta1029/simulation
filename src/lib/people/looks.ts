@@ -41,6 +41,7 @@ export type Look = {
   scarf?: string; // マフラーの色（なしなら undefined）
   mole?: boolean; // 左目の下のほくろ（手がかり用）
   cowlick?: boolean; // 頭のてっぺんのはね毛（アホ毛。手がかり用）
+  style?: "round" | "block"; // 描き方：round＝まるっこい人形（省略時）、block＝ブロック人形
 };
 
 export const SKINS = ["#FFDDBF", "#F6C9A0", "#E8B285", "#C98E5F", "#8D5A3B"];
