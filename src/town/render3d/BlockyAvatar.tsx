@@ -26,13 +26,36 @@ type AvatarPreset = {
   hasLantern?: boolean;
   hasNoahHat?: boolean;
   hasCuteHairpins?: boolean;
+  hasHeadphones?: boolean;
+  hasBackpack?: boolean;
 };
 
 /**
  * BLOCKER 統一規格（docs/block/blocker-spec.md）および
- * 10キャラバリエーションシート（ボーイ / キュート / クール / ガール / インテリ / 探検家ベース）に準拠した第1話キャスト。
+ * 10キャラバリエーションシート（ボーイ / キュート / クール / ガール / インテリ / 探検家ベース）に準拠したキャスト。
  */
 export const AVATAR_PRESETS: Record<string, AvatarPreset> = {
+  // オリジナル新キャラ：ミナト（音楽好きのヘッドホン少年／インディゴ束髪＋山吹色パーカー＋ヘッドホン＋リュック）
+  Minato: {
+    seed: 10,
+    hasHeadphones: true,
+    hasBackpack: true,
+    look: {
+      style: "block",
+      body: "man",
+      skin: "#FFDBC5",
+      hair: "spiky",
+      hairColor: "#283354",
+      cowlick: true,
+      top: "hoodie",
+      topColor: "#E6A82E",
+      accentColor: "#FFFFFF",
+      bottom: "pants",
+      bottomColor: "#2B303A",
+      shoeColor: "#F4F6FA",
+      eyeColor: "#38B6FF",
+    },
+  },
   // ⑨ 探検家ベース（濃紺ロングコート＆つば広ハット＋琥珀色ランタンの案内人ノア）
   Noah: {
     seed: 1,
@@ -388,6 +411,70 @@ export const BlockyAvatar: React.FC<BlockyAvatarProps> = ({
             <meshStandardMaterial color="#232632" metalness={0.5} />
           </mesh>
           <pointLight color="#FFB84D" intensity={6.5} distance={9} decay={1.8} />
+        </group>
+      ) : null}
+
+      {/* ミナト専用：BLOCKER規格 headphoneSocket（ブロック調オーバーイヤーヘッドホン） */}
+      {cfg.hasHeadphones ? (
+        <group position={[0, headTopY - (body.headH ?? body.head) * 0.52, -0.02]}>
+          {/* 左右のイヤーカップ（マットダーク＋シアンリング） */}
+          {[-1, 1].map((sd) => (
+            <group key={sd} position={[sd * (body.head * 0.56), 0, 0]}>
+              <mesh>
+                <boxGeometry args={[0.1, 0.21, 0.21]} />
+                <meshStandardMaterial color="#1E2534" roughness={0.32} metalness={0.12} />
+              </mesh>
+              <mesh position={[sd * 0.055, 0, 0]}>
+                <boxGeometry args={[0.02, 0.13, 0.13]} />
+                <meshStandardMaterial
+                  color="#38D4FF"
+                  emissive="#1EB8F0"
+                  emissiveIntensity={0.8}
+                  roughness={0.25}
+                />
+              </mesh>
+            </group>
+          ))}
+          {/* 頭頂アームバンド */}
+          <mesh position={[0, (body.headH ?? body.head) * 0.62, 0]}>
+            <boxGeometry args={[body.head * 1.16, 0.06, 0.11]} />
+            <meshStandardMaterial color="#1E2534" roughness={0.32} metalness={0.12} />
+          </mesh>
+          {[-1, 1].map((sd) => (
+            <mesh
+              key={`arm-${sd}`}
+              position={[sd * (body.head * 0.56), (body.headH ?? body.head) * 0.32, 0]}
+            >
+              <boxGeometry args={[0.055, (body.headH ?? body.head) * 0.56, 0.09]} />
+              <meshStandardMaterial color="#2C3548" roughness={0.35} metalness={0.15} />
+            </mesh>
+          ))}
+        </group>
+      ) : null}
+
+      {/* ミナト専用：BLOCKER規格 backpackSocket（ブロック調リュック） */}
+      {cfg.hasBackpack ? (
+        <group
+          position={[
+            0,
+            (isSeated ? 0.46 : body.legLen) + (body.hipGap ?? 0) + body.torsoH * 0.52,
+            -(body.torsoD * 0.5 + 0.11),
+          ]}
+        >
+          <mesh>
+            <boxGeometry args={[body.torsoW * 0.82, body.torsoH * 0.78, 0.2]} />
+            <meshStandardMaterial color="#272F40" roughness={0.65} />
+          </mesh>
+          {/* 外ポケット（山吹色アクセント） */}
+          <mesh position={[0, -body.torsoH * 0.14, -0.11]}>
+            <boxGeometry args={[body.torsoW * 0.66, body.torsoH * 0.34, 0.06]} />
+            <meshStandardMaterial color="#E6A82E" roughness={0.58} />
+          </mesh>
+          {/* 上部持ち手 */}
+          <mesh position={[0, body.torsoH * 0.42, 0]}>
+            <boxGeometry args={[0.14, 0.05, 0.06]} />
+            <meshStandardMaterial color="#1A202C" roughness={0.6} />
+          </mesh>
         </group>
       ) : null}
 

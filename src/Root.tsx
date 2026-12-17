@@ -7,11 +7,13 @@ import {
 import { VOL01_NAME_ROMANCE } from "./town/compilations/vol01-name-romance";
 import { EpisodeComposer } from "./town/EpisodeComposer";
 import { EP01_CONFIG, EP01_DURATION_FRAMES } from "./town/episodes/ep01-shared-letter/config";
+import { CharacterShowcase } from "./town/render3d/CharacterShowcase";
 import { DIMENSIONS, FPS } from "./town/theme";
 
 const Ep01Short: React.FC = () => <EpisodeComposer episode={EP01_CONFIG} aspect="short" />;
 const Ep01Wide: React.FC = () => <EpisodeComposer episode={EP01_CONFIG} aspect="wide" />;
 const CompilationVol01: React.FC = () => <CompilationComposer config={VOL01_NAME_ROMANCE} />;
+const CharacterMinato: React.FC = () => <CharacterShowcase preset="Minato" />;
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -41,6 +43,16 @@ export const RemotionRoot: React.FC = () => {
           id="Compilation-Vol01"
           component={CompilationVol01}
           durationInFrames={getCompilationDurationFrames(VOL01_NAME_ROMANCE)}
+          fps={FPS}
+          width={DIMENSIONS.wide.width}
+          height={DIMENSIONS.wide.height}
+        />
+      </Folder>
+      <Folder name="Characters">
+        <Composition
+          id="Character-Minato"
+          component={CharacterMinato}
+          durationInFrames={120}
           fps={FPS}
           width={DIMENSIONS.wide.width}
           height={DIMENSIONS.wide.height}
