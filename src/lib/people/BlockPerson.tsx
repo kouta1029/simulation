@@ -6,10 +6,11 @@ import React from "react";
 import { REST, Vec3 } from "./actions";
 import { BLOCK_BODIES, SEAT_H } from "./bodies";
 import { BlockHair } from "./BlockHair";
-import { Face } from "./Face";
+import { AnimeFace, EMOTION_OF } from "./AnimeFace";
+import { EmotionIcon } from "./EmotionIcon";
 import type { PersonProps } from "./Person";
 import { Held, Spoon } from "./Props";
-import { RBox } from "./SoftShape";
+import { MAT, RBox } from "./SoftShape";
 
 const shade = (hex: string, k: number) => {
   const n = parseInt(hex.slice(1), 16);
@@ -31,9 +32,16 @@ export const BlockPerson: React.FC<PersonProps> = ({
   shadow = true,
   spoon,
   hold = "none",
+  faceAge,
 }) => {
   const b = BLOCK_BODIES[look.body];
-  const s = b.head;
+  const s = b.head; // 頭の幅
+  const hh = b.headH ?? s; // 頭の高さ
+  const hd = b.headD ?? s; // 頭の奥行き
+  const hs = b.headScale ?? 1;
+  const hipGap = b.hipGap ?? 0;
+  const neckGap = b.neckGap ?? 0;
+  const legD = b.legD ?? b.legW;
   const old = look.body === "grandpa" || look.body === "grandma";
   const kid = look.body === "boy" || look.body === "girl";
   const top = look.top;
@@ -46,9 +54,10 @@ export const BlockPerson: React.FC<PersonProps> = ({
   // ---- 姿勢 ----
   const sitK = pose.sit;
   const hipY = b.legLen * (1 - sitK) + SEAT_H * sitK; // 座ると腰が座面の高さに
-  const legX = W / 2 - b.legW / 2 - 0.01;
-  const armX = W / 2 + b.armW / 2 + 0.012;
-  const shoulderY = H - b.armW / 2;
+  // 関節（規格 2.2）：股関節は脚の幅の半分＋すき間の半分、肩は胴の側面からすき間をあける
+  const legX = b.legW / 2 + (b.legGap ?? 0.02) / 2;
+  const armX = W / 2 + (b.shoulderGap ?? 0.012) + b.armW / 2;
+  const shoulderY = H - b.armW * 0.42;
   const legRot = (r: Vec3, side: number): Vec3 => [
     r[0] - (Math.PI / 2) * sitK,
     r[1] * side,
@@ -63,7 +72,7 @@ export const BlockPerson: React.FC<PersonProps> = ({
 
   // ---- 腕：袖（服の色）＋袖口＋四角いこぶし ----
   const shortSleeve = top === "tshirt" || dress;
-  const fist = b.armW * 1.22;
+  const fist = b.armW * 1.1;
   const sleeveLen = shortSleeve ? b.armLen * 0.4 : b.armLen - fist * 0.55;
   const cuff =
     !shortSleeve &&
@@ -75,6 +84,7 @@ export const BlockPerson: React.FC<PersonProps> = ({
           p={[0, -b.armLen / 2 + 0.01, 0]}
           sz={[b.armW * 0.9, b.armLen, b.armW * 0.9]}
           c={look.skin}
+          mat={MAT.skin}
         />
       ) : null}
       <RBox
@@ -104,13 +114,14 @@ export const BlockPerson: React.FC<PersonProps> = ({
         p={[0, -b.armLen + fist * 0.25, 0]}
         sz={[fist, fist, fist]}
         c={look.skin}
-        round={0.22}
+        round={0.2}
+        mat={MAT.skin}
       />
     </>
   );
 
   // ---- 脚：太めのパンツ（カーゴのポケットと裾）、スカートの下は素足、厚底スニーカー ----
-  const shoeH = b.legLen * 0.2;
+  const shoeH = Math.min(0.1, b.legLen * 0.24); // 脚の下 0.1m が靴
   const pants = look.bottom === "pants" && !dress;
   const shorts = look.bottom === "shorts" && !dress;
   const legLen = b.legLen - shoeH * 0.6;
@@ -121,19 +132,19 @@ export const BlockPerson: React.FC<PersonProps> = ({
         <>
           <RBox
             p={[0, -legLen / 2, 0]}
-            sz={[b.legW * 1.15, legLen, b.legW * 1.15]}
+            sz={[b.legW, legLen, legD]}
             c={look.bottomColor}
           />
           {cargo ? (
             <RBox
-              p={[side * b.legW * 0.6, -legLen * 0.45, 0]}
-              sz={[b.legW * 0.18, legLen * 0.22, b.legW * 0.7]}
+              p={[side * b.legW * 0.5, -legLen * 0.45, 0]}
+              sz={[b.legW * 0.14, legLen * 0.22, legD * 0.6]}
               c={shade(look.bottomColor, 0.85)}
             />
           ) : null}
           <RBox
             p={[0, -legLen + b.legW * 0.12, 0]}
-            sz={[b.legW * 1.22, b.legW * 0.3, b.legW * 1.22]}
+            sz={[b.legW * 1.06, b.legW * 0.28, legD * 1.06]}
             c={shade(look.bottomColor, 0.85)}
           />
         </>
@@ -141,20 +152,21 @@ export const BlockPerson: React.FC<PersonProps> = ({
         <>
           <RBox
             p={[0, -legLen / 2, 0]}
-            sz={[b.legW * 0.9, legLen, b.legW * 0.9]}
+            sz={[b.legW * 0.85, legLen, legD * 0.85]}
             c={old ? shade(look.bottomColor, 0.7) : look.skin}
+            mat={old ? undefined : MAT.skin}
           />
           {shorts ? (
             <RBox
               p={[0, -legLen * 0.22, 0]}
-              sz={[b.legW * 1.18, legLen * 0.46, b.legW * 1.18]}
+              sz={[b.legW * 1.04, legLen * 0.46, legD * 1.04]}
               c={look.bottomColor}
             />
           ) : null}
           {!old ? (
             <RBox
               p={[0, -legLen + b.legW * 0.25, 0]}
-              sz={[b.legW * 0.95, b.legW * 0.5, b.legW * 0.95]}
+              sz={[b.legW * 0.9, b.legW * 0.5, legD * 0.9]}
               c={INNER}
             />
           ) : null}
@@ -162,14 +174,14 @@ export const BlockPerson: React.FC<PersonProps> = ({
       )}
       {/* 厚底スニーカー：つま先が前に出る */}
       <RBox
-        p={[0, -b.legLen + shoeH * 0.62, b.legW * 0.22]}
-        sz={[b.legW * 1.28, shoeH * 0.72, b.legW * 1.75]}
+        p={[0, -b.legLen + shoeH * 0.62, legD * 0.16]}
+        sz={[b.legW * 1.08, shoeH * 0.72, legD * 1.32]}
         c={look.shoeColor}
         round={0.3}
       />
       <RBox
-        p={[0, -b.legLen + shoeH * 0.16, b.legW * 0.24]}
-        sz={[b.legW * 1.34, shoeH * 0.32, b.legW * 1.82]}
+        p={[0, -b.legLen + shoeH * 0.16, legD * 0.18]}
+        sz={[b.legW * 1.12, shoeH * 0.32, legD * 1.38]}
         c={SOLE}
         round={0.3}
       />
@@ -203,16 +215,17 @@ export const BlockPerson: React.FC<PersonProps> = ({
       ...[-1, 1].map((sd) => (
         <RBox
           key={`str${sd}`}
-          p={[sd * W * 0.13, H * 0.72, fz + 0.02]}
+          p={[sd * W * 0.13, H * 0.72, fz + 0.006 + 0.008]}
           sz={[0.016, H * 0.34, 0.016]}
           c="#FFFFFF"
           round={0.4}
+          mat={MAT.trim}
         />
       )),
       <RBox
         key="hood"
-        p={[0, H * 0.9, -D * 0.42]}
-        sz={[W * 0.86, H * 0.32, D * 0.5]}
+        p={[0, H - 0.05, -D / 2 - 0.03]}
+        sz={[W * 0.8, 0.2, 0.12]}
         c={shade(look.topColor, 0.92)}
         round={0.35}
       />,
@@ -337,11 +350,17 @@ export const BlockPerson: React.FC<PersonProps> = ({
               />
             </group>
           ) : null}
-          {/* 胴（腰を軸に曲がる） */}
+          {/* 胴（腰を軸に曲がる。股関節の上にすき間 hipGap） */}
           <group
+            position={[0, hipGap, 0]}
             rotation={[pose.torso[0] + b.stoop, pose.torso[1], pose.torso[2]]}
           >
-            <RBox p={[0, H / 2, 0]} sz={[W, H, D]} c={look.topColor} />
+            <RBox
+              p={[0, H / 2, 0]}
+              sz={[W, H, D]}
+              c={look.topColor}
+              rad={0.025 * hs}
+            />
             {/* 腰まわり（パンツ・スカートの色） */}
             {!dress ? (
               <RBox
@@ -380,7 +399,10 @@ export const BlockPerson: React.FC<PersonProps> = ({
                   <group position={[0, -b.armLen + b.armW, 0]}>
                     <Held
                       item={hold}
-                      reach={Math.max(0.2, hipY + shoulderY - b.armLen)}
+                      reach={Math.max(
+                        0.2,
+                        hipY + hipGap + shoulderY - b.armLen,
+                      )}
                     />
                   </group>
                 ) : null}
@@ -392,50 +414,93 @@ export const BlockPerson: React.FC<PersonProps> = ({
                 ) : null}
               </group>
             ))}
+            {/* 首（胴にめり込み、すき間 neckGap の分だけ見える） */}
+            {neckGap > 0 ? (
+              <RBox
+                p={[0, H + neckGap / 2, 0]}
+                sz={[
+                  Math.min(0.15, W * 0.4),
+                  neckGap + 0.05,
+                  Math.min(0.15, D * 0.6),
+                ]}
+                c={shade(look.skin, 0.92)}
+                round={0.3}
+                mat={MAT.skin}
+              />
+            ) : null}
             {/* 頭（首を軸に回る。老人は前かがみの分だけ顔を起こす） */}
             <group
-              position={[0, H, 0]}
+              position={[0, H + neckGap, 0]}
               rotation={[
                 pose.head[0] - b.stoop * 0.8,
                 pose.head[1],
                 pose.head[2],
               ]}
             >
-              <group position={[0, s / 2, 0]}>
-                <RBox p={[0, 0, 0]} sz={[s, s, s]} c={look.skin} round={0.14} />
+              <group position={[0, hh / 2, 0]}>
+                <RBox
+                  p={[0, 0, 0]}
+                  sz={[s, hh, hd]}
+                  c={look.skin}
+                  rad={0.035 * hs}
+                  seg={4}
+                  mat={MAT.skin}
+                />
                 {look.hair !== "long" && look.hair !== "bob"
                   ? [-1, 1].map((side) => (
                       <RBox
                         key={`ear${side}`}
-                        p={[side * (s / 2 + 0.012), -s * 0.05, 0]}
-                        sz={[0.03, s * 0.2, s * 0.15]}
+                        p={[side * s * 0.5, 0.19 * hs - hh / 2, -0.02 * hs]}
+                        sz={[0.045 * hs, 0.095 * hs, 0.05 * hs]}
                         c={shade(look.skin, 0.95)}
-                        round={0.4}
+                        rad={0.015 * hs}
+                        seg={2}
+                        mat={MAT.skin}
                       />
                     ))
                   : null}
-                <Face
-                  s={s}
+                <AnimeFace
+                  w={s}
+                  h={hh}
+                  d={hd}
                   expression={expression}
                   mouth={pose.mouth}
                   blink={blink}
                   blush={b.female || kid}
+                  kid={b.kid ?? kid}
                   glasses={look.glasses}
                   mustache={look.mustache ? look.hairColor : undefined}
                   old={old}
                   mole={look.mole}
-                  flat
-                  eyeStyle="anime"
-                  eyeColor={look.eyeColor}
+                  eyeColor={look.eyeColor ?? "#5A3A24"}
                   lashes={b.female}
                 />
-                <BlockHair
-                  s={s}
-                  style={look.hair}
-                  color={look.hairColor}
-                  cap={look.cap}
-                  cowlick={look.cowlick}
-                />
+                {/* 髪は一辺 s の立方体の頭に合わせて作ってあるので、頭の高さ・奥行きに合わせて縮める */}
+                <group scale={[1, hh / s, hd / s]}>
+                  <BlockHair
+                    s={s}
+                    style={look.hair}
+                    color={look.hairColor}
+                    cap={look.cap}
+                    cowlick={look.cowlick}
+                  />
+                </group>
+                {/* 感情マーク：頭の右上（汗・キラキラはほおの横） */}
+                {EMOTION_OF[expression] ? (
+                  <EmotionIcon
+                    kind={EMOTION_OF[expression]!}
+                    p={
+                      EMOTION_OF[expression] === "sweat" ||
+                      EMOTION_OF[expression] === "sparkle"
+                        ? [-s * 0.62, -hh * 0.08, hd * 0.5 + 0.03]
+                        : [-s * 0.68, hh * 0.42, 0.05]
+                    }
+                    size={
+                      (EMOTION_OF[expression] === "sweat" ? 0.12 : 0.18) * hs
+                    }
+                    age={faceAge}
+                  />
+                ) : null}
               </group>
             </group>
           </group>

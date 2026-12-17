@@ -10,7 +10,7 @@ import {
   walkWith,
 } from "../people/actions";
 import { HoldItem } from "../people/Person";
-import { bodyOf, heightOf, SEAT_H } from "../people/bodies";
+import { bodyOf, headHOf, heightOf, SEAT_H } from "../people/bodies";
 import { Expression } from "../people/Face";
 import { Look } from "../people/looks";
 import { Era, SetName } from "../sets";
@@ -296,6 +296,7 @@ export type ActorFrame = {
   face: Expression;
   hide: boolean;
   head: number; // 頭の中心の高さ（吹き出し・カメラ用）
+  faceAge: number; // 今の表情になってからのフレーム数（感情マークの出る動き）
   talking: boolean;
   spoon: SpoonView;
   hold: HoldItem;
@@ -427,17 +428,23 @@ export const actorsAt = (
     if (mouthOn) pose = { ...pose, mouth: Math.max(0, Math.sin(local * 0.6)) };
     else if (action === "talk" || talking) pose = { ...pose, mouth: 0 };
     const body = bodyOf(actor.look);
+    const face = act.face ?? st.face;
+    let j = b.index;
+    const faceOf = (i: number) =>
+      beats[i].acts?.[key]?.face ?? starts[i][key].face;
+    while (j > 0 && faceOf(j - 1) === face) j--;
     return {
       key,
       look: actor.look,
       pos: [x, 0, z],
       facing,
       pose,
-      face: act.face ?? st.face,
+      face,
+      faceAge: frame - beats[j].start,
       hide: act.hide ?? st.hide,
       head:
         heightOf(body) -
-        body.head / 2 +
+        headHOf(body) / 2 +
         pose.lift +
         pose.sit * (SEAT_H - body.legLen), // 座ると腰が座面の高さになる（脚の短い人は上がり、長い人は下がる）
       talking,
@@ -500,7 +507,7 @@ export const spotsAt = (
     out[k] = {
       x: to ? to[0] : st.x,
       z: to ? to[1] : st.z,
-      head: heightOf(body) - body.head / 2,
+      head: heightOf(body) - headHOf(body) / 2,
       hidden,
     };
   }

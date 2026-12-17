@@ -36,6 +36,8 @@ export type PersonProps = {
   spoon?: { state: "hand" | "fall" | "floor" | "none"; k: number };
   /** 右手に持つ物（スプーン以外）。電話・スマホを見る動作のときは書かなくてもスマホを持つ */
   hold?: HoldItem;
+  /** 今の表情になってからのフレーム数（ブロック人形の感情マークが飛び出す動き）。なければ最初から出ている */
+  faceAge?: number;
 };
 
 export const Person: React.FC<PersonProps> = (props) => {

@@ -18,20 +18,50 @@ type Common = {
   c: string;
 };
 
-/** フィギュアのような少しつやのある素材 */
-const Soft: React.FC<{ c: string }> = ({ c }) => (
-  <meshStandardMaterial color={c} roughness={0.55} metalness={0} />
-);
+/**
+ * 素材のつや（BLOCKER 規格 1.3）。セミマットな樹脂・ソフビのおもちゃの質感。
+ * 服 0.68／肌 0.58／髪 0.48（金属感 0.02）／ひも・ファスナー 0.35／めがね枠など小物 0.28（金属感 0.10）。
+ */
+export const MAT = {
+  cloth: { rough: 0.68, metal: 0 },
+  skin: { rough: 0.58, metal: 0 },
+  hair: { rough: 0.48, metal: 0.02 },
+  trim: { rough: 0.35, metal: 0 },
+  gear: { rough: 0.28, metal: 0.1 },
+} as const;
+type Mat = { rough: number; metal: number };
+/** 中の部品の素材をまとめて決める（髪全体を「髪」にするなど） */
+export const MatCtx = React.createContext<Mat>(MAT.cloth);
 
-/** 角を丸めた箱。round は角の丸み（短い辺に対する割合） */
+const Soft: React.FC<{ c: string; mat?: Mat }> = ({ c, mat }) => {
+  const ctx = React.useContext(MatCtx);
+  const m = mat ?? ctx;
+  return (
+    <meshStandardMaterial color={c} roughness={m.rough} metalness={m.metal} />
+  );
+};
+
+/** 角を丸めた箱。round は角の丸み（短い辺に対する割合）、rad を書けば丸みの半径そのもの */
 export const RBox: React.FC<
-  Common & { sz: [number, number, number]; round?: number }
-> = ({ p, r, c, sz, round = 0.12 }) => (
+  Common & {
+    sz: [number, number, number];
+    round?: number;
+    rad?: number;
+    seg?: number;
+    mat?: Mat;
+  }
+> = ({ p, r, c, sz, round = 0.12, rad, seg = 3, mat }) => (
   <mesh position={p} rotation={r}>
     <roundedBoxGeometry
-      args={[sz[0], sz[1], sz[2], 3, Math.min(...sz) * round]}
+      args={[
+        sz[0],
+        sz[1],
+        sz[2],
+        seg,
+        Math.min(rad ?? Math.min(...sz) * round, Math.min(...sz) / 2 - 1e-4),
+      ]}
     />
-    <Soft c={c} />
+    <Soft c={c} mat={mat} />
   </mesh>
 );
 

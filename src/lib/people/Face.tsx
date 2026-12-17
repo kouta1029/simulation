@@ -1,7 +1,6 @@
 // 顔：頭の球の表面に小さな立体（平たい球・細いカプセル）を貼って描く。画像は使わない。
 import React from "react";
 import { Ball, INK, Pill, Ring } from "./Shape";
-import { AnimeFace } from "./AnimeFace";
 
 export type Expression =
   | "normal"
@@ -13,7 +12,11 @@ export type Expression =
   | "worried"
   | "smile"
   | "sleepy"
-  | "cry";
+  | "cry"
+  | "laugh"
+  | "confused"
+  | "deadpan"
+  | "anxious";
 
 export const EXPRESSIONS: { id: Expression; label: string }[] = [
   { id: "normal", label: "ふつう" },
@@ -26,7 +29,20 @@ export const EXPRESSIONS: { id: Expression; label: string }[] = [
   { id: "smile", label: "作り笑い" },
   { id: "sleepy", label: "眠い" },
   { id: "cry", label: "泣く" },
+  { id: "laugh", label: "大笑い" },
+  { id: "confused", label: "困惑" },
+  { id: "deadpan", label: "呆れ" },
+  { id: "anxious", label: "不安" },
 ];
+
+/** まるっこい人形には専用の形がない表情を、近い表情で描く */
+type RoundOnly = "laugh" | "confused" | "deadpan" | "anxious";
+const ROUND_ALIAS: Record<RoundOnly, Exclude<Expression, RoundOnly>> = {
+  laugh: "happy",
+  confused: "worried",
+  deadpan: "sleepy",
+  anxious: "worried",
+};
 
 const EYE = INK;
 const MOUTH = "#8E2F3A";
@@ -93,12 +109,9 @@ export const Face: React.FC<{
   old?: boolean;
   mole?: boolean; // 左目の下のほくろ（親子の手がかりなどに）
   flat?: boolean; // 平らな面に貼る（ブロック人形）
-  eyeStyle?: "dot" | "anime"; // 目の描き方：dot＝点の目（まるっこい人形）、anime＝白目と色つきの瞳の大きな目（ブロック人形）
-  eyeColor?: string; // 瞳の色（anime のとき）
-  lashes?: boolean; // まつげ（anime のとき）
 }> = ({
   s,
-  expression: ex,
+  expression: ex0,
   mouth,
   blink,
   blush,
@@ -107,9 +120,6 @@ export const Face: React.FC<{
   old,
   mole,
   flat = false,
-  eyeStyle = "dot",
-  eyeColor = "#6B4A2E",
-  lashes = false,
 }) => {
   const R = s / 2;
   const ex2 = 0.34; // 目の左右の位置
@@ -117,23 +127,10 @@ export const Face: React.FC<{
   const talk = mouth;
 
   // ---- 目 ----
-  const anime = eyeStyle === "anime";
-  if (anime)
-    return (
-      <AnimeFace
-        s={s}
-        expression={ex}
-        mouth={mouth}
-        blink={blink}
-        blush={blush}
-        glasses={glasses}
-        mustache={mustache}
-        old={old}
-        mole={mole}
-        eyeColor={eyeColor}
-        lashes={lashes}
-      />
-    );
+  const ex: Exclude<Expression, RoundOnly> =
+    ex0 in ROUND_ALIAS
+      ? ROUND_ALIAS[ex0 as RoundOnly]
+      : (ex0 as Exclude<Expression, RoundOnly>);
   const eyes = [-1, 1].map((side) => {
     const x = side * ex2;
     if (ex === "happy" || ex === "smile") {

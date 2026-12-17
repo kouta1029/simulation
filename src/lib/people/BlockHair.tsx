@@ -2,7 +2,7 @@
 // 束を前髪・横・後ろ・てっぺんに並べて、ふわっとしたアニメ風の髪にする。
 import React from "react";
 import { HairStyle } from "./looks";
-import { RBox, SBall, Spike } from "./SoftShape";
+import { MAT, MatCtx, RBox, SBall, Spike } from "./SoftShape";
 
 const TIE = "#E8475F"; // 髪ゴム
 
@@ -30,23 +30,53 @@ const chunks = (s: number, c: string, list: Chunk[], key: string) =>
 
 /** 前髪：おでこの上から下向き・少し前向きの束（xs で横の位置、lean で横へ流す） */
 const fringe = (xs: number[], len: number, lean = 0): Chunk[] =>
-  xs.map((x, i) => ({ at: [x, 0.5, 0.42], rx: Math.PI - 0.45, rz: lean + (i % 2 ? 0.15 : -0.15) + x * 0.6, len: len * (i % 2 ? 0.85 : 1), rad: 0.15 }));
+  xs.map((x, i) => ({
+    at: [x, 0.52, 0.45],
+    rx: Math.PI - 0.55,
+    rz: lean + (i % 2 ? 0.15 : -0.15) + x * 0.6,
+    len: len * 0.72 * (i % 2 ? 0.85 : 1), // 前髪の先は眉の上で止める（規格 4.1：眉 V0.71）
+    rad: 0.15,
+  }));
 /** 横：耳の上から下向き・外向き */
 const sides = (len: number): Chunk[] =>
   [-1, 1].flatMap((sd) => [
-    { at: [sd * 0.45, 0.32, 0.2], rx: Math.PI - 0.2, rz: sd * -0.55, len, rad: 0.13 },
-    { at: [sd * 0.45, 0.3, -0.15], rx: Math.PI + 0.25, rz: sd * -0.65, len: len * 0.95, rad: 0.13 },
+    {
+      at: [sd * 0.45, 0.32, 0.2],
+      rx: Math.PI - 0.2,
+      rz: sd * -0.55,
+      len,
+      rad: 0.13,
+    },
+    {
+      at: [sd * 0.45, 0.3, -0.15],
+      rx: Math.PI + 0.25,
+      rz: sd * -0.65,
+      len: len * 0.95,
+      rad: 0.13,
+    },
   ]);
 /** 後ろ：後頭部から下向き・後ろ向き */
 const back = (len: number): Chunk[] =>
-  [-0.32, -0.1, 0.12, 0.32].map((x, i) => ({ at: [x, 0.3, -0.42], rx: Math.PI + 0.65 + (i % 2) * 0.15, rz: x * 0.8, len: len * (i % 2 ? 0.85 : 1), rad: 0.15 }));
+  [-0.32, -0.1, 0.12, 0.32].map((x, i) => ({
+    at: [x, 0.3, -0.42],
+    rx: Math.PI + 0.65 + (i % 2) * 0.15,
+    rz: x * 0.8,
+    len: len * (i % 2 ? 0.85 : 1),
+    rad: 0.15,
+  }));
 /** てっぺん：外向き・上向きにはねる（根元から外へ放射状） */
 const top = (len: number, n = 8): Chunk[] =>
   Array.from({ length: n }).map((_, i) => {
     const a = (i / n) * Math.PI * 2 + 0.3;
     const x = Math.sin(a) * 0.3;
     const z = Math.cos(a) * 0.26 - 0.06;
-    return { at: [x, 0.5, z], rx: z * 2.4, rz: -x * 2.6, len: len * (0.75 + (i % 3) * 0.17), rad: 0.15 };
+    return {
+      at: [x, 0.5, z],
+      rx: z * 2.4,
+      rz: -x * 2.6,
+      len: len * (0.75 + (i % 3) * 0.17),
+      rad: 0.15,
+    };
   });
 
 export const BlockHair: React.FC<{
@@ -60,8 +90,8 @@ export const BlockHair: React.FC<{
   const base = (down = -0.05) => [
     <RBox
       key="b-top"
-      p={[0, 0.3 * s, -0.03 * s]}
-      sz={[s * 1.1, s * 0.5, s * 1.1]}
+      p={[0, 0.4 * s, -0.03 * s]}
+      sz={[s * 1.1, s * 0.32, s * 1.1]}
       c={c}
       round={0.3}
     />,
@@ -322,7 +352,7 @@ export const BlockHair: React.FC<{
   }
 
   return (
-    <group>
+    <MatCtx.Provider value={MAT.hair}>
       {parts}
       {/* アホ毛（頭のてっぺんでくるっとはねた毛） */}
       {cowlick && !cap ? (
@@ -352,6 +382,6 @@ export const BlockHair: React.FC<{
           />
         </group>
       ) : null}
-    </group>
+    </MatCtx.Provider>
   );
 };

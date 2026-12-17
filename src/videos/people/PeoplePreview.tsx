@@ -8,7 +8,8 @@ import {
   BODIES,
   BODY_TYPES,
   bodyOf,
-  HEAD_SINK,
+  headHOf,
+  heightOf,
   SEAT_H,
 } from "../../lib/people/bodies";
 import { EXPRESSIONS } from "../../lib/people/Face";
@@ -189,7 +190,7 @@ export const Actions: React.FC<{ style?: "round" | "block" }> = ({
   style = "round",
 }) => {
   const frame = useCurrentFrame();
-  const zoom = 145;
+  const zoom = style === "block" ? 112 : 145;
   const cols = 5;
   const colW = W / cols;
   const rowH = 250;
@@ -322,18 +323,23 @@ export const Wardrobe: React.FC<{ style?: "round" | "block" }> = ({
 };
 
 // ---------- 4. 表情 ----------
+/** まるっこい人形に専用の形がある表情（残りは近い表情で描く） */
+const ROUND_FACES = EXPRESSIONS.slice(0, 10);
+
 export const Faces: React.FC<{ style?: "round" | "block" }> = ({
   style = "round",
-}) => {
+}) => (style === "block" ? <BlockFaces /> : <RoundFaces />);
+
+const RoundFaces: React.FC = () => {
   const frame = useCurrentFrame();
-  const zoom = style === "block" ? 150 : 190;
+  const zoom = 190;
   const rowsLooks = [
     makeLook("man", { glasses: false }),
     makeLook("woman"),
     makeLook("boy", { hair: "spiky" }),
     makeLook("grandma"),
-  ].map((l) => ({ ...l, style }));
-  const colW = W / EXPRESSIONS.length;
+  ];
+  const colW = W / ROUND_FACES.length;
   return (
     <AbsoluteFill style={{ background: BG }}>
       <ThreeCanvas
@@ -345,10 +351,9 @@ export const Faces: React.FC<{ style?: "round" | "block" }> = ({
       >
         <Lights />
         {rowsLooks.map((look, r) =>
-          EXPRESSIONS.map((e, c) => {
+          ROUND_FACES.map((e, c) => {
             const b = bodyOf(look);
-            const headY =
-              b.legLen + b.torsoH - (b.sink ?? HEAD_SINK) + b.head / 2;
+            const headY = heightOf(b) - headHOf(b) / 2;
             const px = colW * (c + 0.5);
             const py = 380 + r * 400;
             const talk = e.id === "normal" && r === 0;
@@ -370,12 +375,88 @@ export const Faces: React.FC<{ style?: "round" | "block" }> = ({
           }),
         )}
       </ThreeCanvas>
-      <Title text={`表情 ${EXPRESSIONS.length}種`} />
-      {EXPRESSIONS.map((e, c) => (
+      <Title text={`表情 ${ROUND_FACES.length}種`} />
+      {ROUND_FACES.map((e, c) => (
         <Label key={e.id} x={colW * (c + 0.5)} y={190} size={28}>
           {e.label}
         </Label>
       ))}
+    </AbsoluteFill>
+  );
+};
+
+/** ブロック人形の表情：規格の10表情＋このシリーズの4表情を、胸から上の大きさで 3列×5段に並べる */
+const BlockFaces: React.FC = () => {
+  const frame = useCurrentFrame();
+  const zoom = 300;
+  const cols = 3;
+  const look = {
+    ...makeLook("man", { glasses: false }),
+    style: "block" as const,
+  };
+  const b = bodyOf(look);
+  const headY = heightOf(b) - headHOf(b) / 2;
+  const colW = W / cols;
+  const rowH = 318;
+  return (
+    <AbsoluteFill style={{ background: BG }}>
+      <ThreeCanvas
+        width={W}
+        height={H}
+        orthographic
+        camera={{ zoom, position: [0, 0, 50] }}
+        style={{ position: "absolute" }}
+      >
+        <Lights />
+        {EXPRESSIONS.map((e, i) => {
+          const c = i % cols;
+          const r = Math.floor(i / cols);
+          const px = colW * (c + 0.5);
+          const py = 330 + r * rowH;
+          const talk = e.id === "normal";
+          return (
+            <Person
+              key={e.id}
+              look={look}
+              expression={e.id}
+              pose={{
+                ...REST,
+                mouth: talk ? Math.max(0, Math.sin(frame * 0.9)) : 0,
+              }}
+              frame={frame}
+              seed={i}
+              shadow={false}
+              faceAge={frame - 10}
+              position={[(px - W / 2) / zoom, (H / 2 - py) / zoom - headY, 0]}
+            />
+          );
+        })}
+      </ThreeCanvas>
+      {/* 表情の名前は頭の上 */}
+      {EXPRESSIONS.map((e, i) => {
+        const c = i % cols;
+        const r = Math.floor(i / cols);
+        return (
+          <Label
+            key={e.id}
+            x={colW * (c + 0.5)}
+            y={330 + r * rowH - 150}
+            size={30}
+          >
+            <span
+              style={{
+                background: "#FFFFFF",
+                padding: "2px 16px",
+                borderRadius: 999,
+                boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
+              }}
+            >
+              {e.label}
+            </span>
+          </Label>
+        );
+      })}
+      <Title text={`表情 ${EXPRESSIONS.length}種`} />
     </AbsoluteFill>
   );
 };

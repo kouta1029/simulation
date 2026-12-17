@@ -13,7 +13,7 @@ import {
 } from "remotion";
 import * as THREE from "three";
 import { ease } from "../people/actions";
-import { bodyOf } from "../people/bodies";
+import { bodyOf, headHOf } from "../people/bodies";
 import { Person } from "../people/Person";
 import { SET_BG, SetScene } from "../sets";
 import { Chair, Desk, Dishes, Notebook } from "../sets/furniture";
@@ -151,7 +151,7 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
   if (b.line) {
     const a = actors.find((x) => x.key === b.line!.who);
     if (!a) throw new Error(`line: 登場人物 "${b.line.who}" がいません`);
-    const top = a.head + bodyOf(a.look).head / 2 + 0.12;
+    const top = a.head + headHOf(bodyOf(a.look)) / 2 + 0.12;
     const p = project(cam, [a.pos[0], top, a.pos[2]], W, H);
     // 同じ人の心の声があるときは、心の声を上・セリフをその下に並べる
     const below =
@@ -173,7 +173,7 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
   if (b.thought) {
     const a = actors.find((x) => x.key === b.thought!.who);
     if (!a) throw new Error(`thought: 登場人物 "${b.thought.who}" がいません`);
-    const top = a.head + bodyOf(a.look).head / 2 + 0.12;
+    const top = a.head + headHOf(bodyOf(a.look)) / 2 + 0.12;
     const p = project(cam, [a.pos[0], top, a.pos[2]], W, H);
     const withLine = Boolean(b.line);
     thought = (
@@ -253,6 +253,7 @@ export const MoshimoVideo: React.FC<{ story: Story }> = ({ story }) => {
                 look={a.look}
                 pose={a.pose}
                 expression={a.face}
+                faceAge={a.faceAge}
                 position={a.pos}
                 facing={a.facing}
                 frame={frame}
