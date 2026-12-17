@@ -1,0 +1,429 @@
+// 顔：頭の球の表面に小さな立体（平たい球・細いカプセル）を貼って描く。画像は使わない。
+import React from "react";
+import { Ball, INK, Pill, Ring } from "./Shape";
+
+export type Expression =
+  | "normal"
+  | "happy"
+  | "angry"
+  | "sad"
+  | "surprised"
+  | "sly"
+  | "worried"
+  | "smile"
+  | "sleepy"
+  | "cry"
+  | "laugh"
+  | "confused"
+  | "deadpan"
+  | "anxious";
+
+export const EXPRESSIONS: { id: Expression; label: string }[] = [
+  { id: "normal", label: "ふつう" },
+  { id: "happy", label: "笑う" },
+  { id: "angry", label: "怒る" },
+  { id: "sad", label: "悲しい" },
+  { id: "surprised", label: "驚く" },
+  { id: "sly", label: "ずるい" },
+  { id: "worried", label: "困る" },
+  { id: "smile", label: "作り笑い" },
+  { id: "sleepy", label: "眠い" },
+  { id: "cry", label: "泣く" },
+  { id: "laugh", label: "大笑い" },
+  { id: "confused", label: "困惑" },
+  { id: "deadpan", label: "呆れ" },
+  { id: "anxious", label: "不安" },
+];
+
+/** まるっこい人形には専用の形がない表情を、近い表情で描く */
+type RoundOnly = "laugh" | "confused" | "deadpan" | "anxious";
+const ROUND_ALIAS: Record<RoundOnly, Exclude<Expression, RoundOnly>> = {
+  laugh: "happy",
+  confused: "worried",
+  deadpan: "sleepy",
+  anxious: "worried",
+};
+
+const EYE = INK;
+const MOUTH = "#8E2F3A";
+const TONGUE = "#F0838E";
+const BLUSH = "#FF9FA8";
+
+/**
+ * 顔の部品を球の表面に置く。x, y は顔の正面から見た位置（頭の半径 R に対する割合）。
+ * 表面の向きに合わせて回転させ、lift だけ外へ浮かせる。
+ */
+/** 平らな顔（ブロック人形の頭の前面）に貼るとき true */
+const FlatFace = React.createContext(false);
+
+const At: React.FC<{
+  R: number;
+  x: number;
+  y: number;
+  lift?: number;
+  tilt?: number;
+  children: React.ReactNode;
+}> = ({ R, x, y, lift = 0, tilt = 0, children }) => {
+  const flat = React.useContext(FlatFace);
+  const px = x * R;
+  const py = y * R;
+  // 球の顔は表面の向きに合わせて回す。平らな顔は前面（z = R）にそのまま貼る
+  const pz = flat
+    ? R + 0.004 + lift
+    : Math.sqrt(Math.max(0, R * R - px * px - py * py)) + lift;
+  return (
+    <group
+      position={[px, py, pz]}
+      rotation={flat ? [0, 0, tilt] : [-Math.asin(y), Math.asin(x), tilt]}
+    >
+      {children}
+    </group>
+  );
+};
+
+/** 細い線（まゆ・閉じた目・閉じた口） */
+const Stroke: React.FC<{ R: number; len: number; w?: number; c?: string }> = ({
+  R,
+  len,
+  w = 0.022,
+  c = EYE,
+}) => (
+  <Pill
+    rad={w * R}
+    len={len * R}
+    r={[0, 0, Math.PI / 2]}
+    c={c}
+    line={false}
+    flat
+  />
+);
+
+export const Face: React.FC<{
+  s: number; // 頭の直径
+  expression: Expression;
+  mouth: number; // 0〜1（話すときの口の開き）
+  blink: boolean;
+  blush: boolean;
+  glasses?: boolean;
+  mustache?: string; // ひげの色
+  old?: boolean;
+  mole?: boolean; // 左目の下のほくろ（親子の手がかりなどに）
+  flat?: boolean; // 平らな面に貼る（ブロック人形）
+}> = ({
+  s,
+  expression: ex0,
+  mouth,
+  blink,
+  blush,
+  glasses,
+  mustache,
+  old,
+  mole,
+  flat = false,
+}) => {
+  const R = s / 2;
+  const ex2 = 0.34; // 目の左右の位置
+  const ey = 0.02; // 目の高さ
+  const talk = mouth;
+
+  // ---- 目 ----
+  const ex: Exclude<Expression, RoundOnly> =
+    ex0 in ROUND_ALIAS
+      ? ROUND_ALIAS[ex0 as RoundOnly]
+      : (ex0 as Exclude<Expression, RoundOnly>);
+  const eyes = [-1, 1].map((side) => {
+    const x = side * ex2;
+    if (ex === "happy" || ex === "smile") {
+      // 「∩」の形（笑った目）
+      return (
+        <At key={side} R={R} x={x} y={ey} lift={0.004}>
+          <Pill
+            rad={0.022 * R}
+            len={0.17 * R}
+            p={[-0.05 * R, 0, 0]}
+            r={[0, 0, Math.PI / 2 + 0.7]}
+            c={EYE}
+            line={false}
+            flat
+          />
+          <Pill
+            rad={0.022 * R}
+            len={0.17 * R}
+            p={[0.05 * R, 0, 0]}
+            r={[0, 0, Math.PI / 2 - 0.7]}
+            c={EYE}
+            line={false}
+            flat
+          />
+        </At>
+      );
+    }
+    if (ex === "sleepy" || (blink && ex !== "surprised")) {
+      return (
+        <At key={side} R={R} x={x} y={ey - 0.04} lift={0.004}>
+          <Stroke R={R} len={0.2} />
+        </At>
+      );
+    }
+    const big = ex === "surprised";
+    const h = big
+      ? 0.2
+      : ex === "sly"
+        ? 0.09
+        : ex === "sad" || ex === "cry"
+          ? 0.13
+          : 0.16; // 縦の大きさ
+    const w = big ? 0.12 : 0.1;
+    return (
+      <At key={side} R={R} x={x} y={ey + (ex === "sly" ? -0.03 : 0)}>
+        <Ball rad={R} s={[w, h, 0.05]} c={EYE} line={false} flat seg={16} />
+        <Ball
+          rad={R * 0.035}
+          p={[-w * R * 0.3, h * R * 0.35, 0.03 * R]}
+          c="#FFFFFF"
+          line={false}
+          flat
+          seg={10}
+        />
+      </At>
+    );
+  });
+
+  // ---- まゆ（+ で内側が下がる） ----
+  const tilt = {
+    normal: 0,
+    happy: -0.12,
+    angry: 0.45,
+    sad: -0.35,
+    surprised: -0.05,
+    sly: 0.2,
+    worried: -0.4,
+    smile: -0.32,
+    sleepy: -0.1,
+    cry: -0.45,
+  }[ex];
+  const browY = ex === "surprised" ? 0.33 : ex === "sleepy" ? 0.22 : 0.27;
+  const brows = [-1, 1].map((side) => {
+    const raise = ex === "sly" && side === 1 ? 0.05 : 0;
+    const t = ex === "sly" ? (side === 1 ? -0.25 : 0.3) * side : tilt;
+    return (
+      <At
+        key={side}
+        R={R}
+        x={side * ex2}
+        y={browY + raise}
+        tilt={side * t}
+        lift={0.004}
+      >
+        <Stroke R={R} len={0.2} w={0.034} c={old ? "#9A9A9A" : EYE} />
+      </At>
+    );
+  });
+
+  // ---- 口 ----
+  const my = -0.3;
+  let m: React.ReactNode;
+  const open = (w: number, h: number) => (
+    <>
+      <Ball rad={R} s={[w, h, 0.04]} c={MOUTH} line={false} flat seg={16} />
+      <Ball
+        rad={R}
+        s={[w * 0.6, h * 0.4, 0.04]}
+        p={[0, -h * R * 0.45, 0.01 * R]}
+        c={TONGUE}
+        line={false}
+        flat
+        seg={12}
+      />
+    </>
+  );
+  if (talk > 0.15 && ex !== "happy" && ex !== "surprised") {
+    m = (
+      <At R={R} x={0} y={my}>
+        {open(0.1, 0.03 + 0.09 * talk)}
+      </At>
+    );
+  } else if (ex === "happy") {
+    m = (
+      <At R={R} x={0} y={my - 0.02}>
+        {open(0.14, 0.1 + 0.03 * talk)}
+      </At>
+    );
+  } else if (ex === "surprised") {
+    m = (
+      <At R={R} x={0} y={my - 0.02}>
+        {open(0.08, 0.11 + 0.03 * talk)}
+      </At>
+    );
+  } else if (ex === "smile") {
+    // 口角だけ上がった口（ニッ）
+    m = (
+      <At R={R} x={0} y={my} lift={0.004}>
+        <Pill
+          rad={0.02 * R}
+          len={0.13 * R}
+          p={[-0.05 * R, 0, 0]}
+          r={[0, 0, Math.PI / 2 - 0.35]}
+          c={EYE}
+          line={false}
+          flat
+        />
+        <Pill
+          rad={0.02 * R}
+          len={0.13 * R}
+          p={[0.05 * R, 0, 0]}
+          r={[0, 0, Math.PI / 2 + 0.35]}
+          c={EYE}
+          line={false}
+          flat
+        />
+      </At>
+    );
+  } else if (
+    ex === "sad" ||
+    ex === "worried" ||
+    ex === "angry" ||
+    ex === "cry"
+  ) {
+    // への字
+    const k = ex === "angry" ? 0.4 : 0.3;
+    m = (
+      <At R={R} x={0} y={my} lift={0.004}>
+        <Pill
+          rad={0.02 * R}
+          len={0.12 * R}
+          p={[-0.045 * R, 0, 0]}
+          r={[0, 0, Math.PI / 2 + k]}
+          c={EYE}
+          line={false}
+          flat
+        />
+        <Pill
+          rad={0.02 * R}
+          len={0.12 * R}
+          p={[0.045 * R, 0, 0]}
+          r={[0, 0, Math.PI / 2 - k]}
+          c={EYE}
+          line={false}
+          flat
+        />
+      </At>
+    );
+  } else if (ex === "sly") {
+    m = (
+      <At R={R} x={0.06} y={my + 0.02} tilt={0.3} lift={0.004}>
+        <Stroke R={R} len={0.16} w={0.02} />
+      </At>
+    );
+  } else if (ex === "sleepy") {
+    m = (
+      <At R={R} x={0} y={my - 0.02}>
+        {open(0.05, 0.05)}
+      </At>
+    );
+  } else {
+    m = (
+      <At R={R} x={0} y={my} lift={0.004}>
+        <Stroke R={R} len={0.12} w={0.02} />
+      </At>
+    );
+  }
+
+  return (
+    <FlatFace.Provider value={flat}>
+      {/* 平らな顔は四角い頭の前面が広いので、部品を2割大きくする（前後方向はそのまま） */}
+      <group scale={flat ? [1.2, 1.2, 1] : [1, 1, 1]}>
+        {eyes}
+        {brows}
+        {m}
+        {/* 涙（目の下からほおを伝う） */}
+        {ex === "cry"
+          ? [-1, 1].map((side) => (
+              <At
+                key={`tear${side}`}
+                R={R}
+                x={side * (ex2 + 0.04)}
+                y={-0.2}
+                lift={0.008 * R}
+              >
+                <Pill
+                  rad={0.035 * R}
+                  len={0.26 * R}
+                  c="#8FD3FF"
+                  line={false}
+                  flat
+                />
+                <Ball
+                  rad={0.055 * R}
+                  p={[0, -0.15 * R, 0]}
+                  s={[1, 1.25, 0.6]}
+                  c="#8FD3FF"
+                  line={false}
+                  flat
+                  seg={12}
+                />
+              </At>
+            ))
+          : null}
+        {mole ? (
+          <At R={R} x={0.27} y={-0.15} lift={0.003 * R}>
+            <Ball
+              rad={0.045 * R}
+              s={[1, 1, 0.5]}
+              c="#3A2A24"
+              line={false}
+              flat
+              seg={10}
+            />
+          </At>
+        ) : null}
+        {blush || ex === "happy" || ex === "smile"
+          ? [-1, 1].map((side) => (
+              <At key={side} R={R} x={side * 0.5} y={-0.16}>
+                <Ball
+                  rad={R}
+                  s={[0.1, 0.055, 0.03]}
+                  c={BLUSH}
+                  line={false}
+                  flat
+                  seg={12}
+                />
+              </At>
+            ))
+          : null}
+        {mustache
+          ? [-1, 1].map((side) => (
+              <At
+                key={side}
+                R={R}
+                x={side * 0.09}
+                y={-0.2}
+                tilt={side * 0.25}
+                lift={0.01 * R}
+              >
+                <Ball
+                  rad={R}
+                  s={[0.11, 0.05, 0.05]}
+                  c={mustache}
+                  line={false}
+                  seg={12}
+                />
+              </At>
+            ))
+          : null}
+        {glasses ? (
+          <>
+            {[-1, 1].map((side) => (
+              <At key={side} R={R} x={side * ex2} y={ey} lift={0.05 * R}>
+                <Ring rad={0.15 * R} tube={0.018 * R} c="#3A3340" />
+              </At>
+            ))}
+            <At R={R} x={0} y={ey + 0.05} lift={0.05 * R}>
+              <Stroke R={R} len={0.16} w={0.016} c="#3A3340" />
+            </At>
+          </>
+        ) : null}
+      </group>
+    </FlatFace.Provider>
+  );
+};
