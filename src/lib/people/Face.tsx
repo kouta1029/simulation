@@ -81,6 +81,197 @@ const Stroke: React.FC<{ R: number; len: number; w?: number; c?: string }> = ({
   />
 );
 
+/**
+ * アニメ風の大きな目（ブロック人形用）。黒いふち → 白目 → 色つきの瞳 → 瞳孔 → ハイライト2つ、太い上まぶた。
+ * 表情ごとに、上まぶたの傾き・半目・瞳の大きさを変える。
+ */
+const AnimeEye: React.FC<{
+  R: number;
+  side: number;
+  x: number;
+  y: number;
+  ex: Expression;
+  blink: boolean;
+  color: string;
+  lashes: boolean;
+  skin: string;
+}> = ({ R, side, x, y, ex, blink, color, lashes, skin }) => {
+  const z = (k: number) => k * 0.006 * R; // 重ねる順の前後
+  // 笑う・作り笑い：太い「∩」、眠い・まばたき：太い横線（まつげつき）
+  if (ex === "happy" || ex === "smile") {
+    return (
+      <At R={R} x={x} y={y} lift={0.004}>
+        <Pill
+          rad={0.032 * R}
+          len={0.2 * R}
+          p={[-0.06 * R, 0, 0]}
+          r={[0, 0, Math.PI / 2 + 0.7]}
+          c={EYE}
+          line={false}
+          flat
+        />
+        <Pill
+          rad={0.032 * R}
+          len={0.2 * R}
+          p={[0.06 * R, 0, 0]}
+          r={[0, 0, Math.PI / 2 - 0.7]}
+          c={EYE}
+          line={false}
+          flat
+        />
+      </At>
+    );
+  }
+  if (ex === "sleepy" || (blink && ex !== "surprised")) {
+    return (
+      <At R={R} x={x} y={y - 0.05} lift={0.004}>
+        <Pill
+          rad={0.03 * R}
+          len={0.26 * R}
+          r={[0, 0, Math.PI / 2 - side * 0.12]}
+          c={EYE}
+          line={false}
+          flat
+        />
+        {lashes ? (
+          <Pill
+            rad={0.018 * R}
+            len={0.08 * R}
+            p={[side * 0.13 * R, 0.02 * R, 0]}
+            r={[0, 0, -side * 0.9]}
+            c={EYE}
+            line={false}
+            flat
+          />
+        ) : null}
+      </At>
+    );
+  }
+  const big = ex === "surprised";
+  const w = big ? 0.29 : 0.26; // 白目の幅
+  const h = big ? 0.4 : 0.36; // 白目の高さ
+  const irisK = big ? 0.5 : 0.74; // 瞳の大きさ（驚くと小さく）
+  const sadLid = ex === "sad" || ex === "worried" || ex === "cry";
+  // 上まぶたの傾き（+ で内側が下がる＝怒り、- で外側が下がる＝悲しい）
+  const lidTilt =
+    ex === "angry" ? 0.42 : sadLid ? -0.3 : ex === "sly" ? 0 : 0.08;
+  const lidY = ex === "sly" ? 0.02 : h * 0.5; // 半目はまぶたを下げる
+  const wet = ex === "cry"; // うるんだ目はハイライトを大きく
+  return (
+    <At R={R} x={x} y={y}>
+      {/* 黒いふち・白目 */}
+      <Ball
+        rad={R}
+        s={[w / 2 + 0.018, h / 2 + 0.018, 0.03]}
+        c={EYE}
+        line={false}
+        flat
+        seg={20}
+      />
+      <Ball
+        rad={R}
+        s={[w / 2, h / 2, 0.03]}
+        p={[0, 0, z(1)]}
+        c="#FFFFFF"
+        line={false}
+        flat
+        seg={20}
+      />
+      {/* 瞳・瞳孔（少し下寄り。悲しいときはさらに下） */}
+      <Ball
+        rad={R}
+        s={[(w / 2) * irisK, (h / 2) * irisK, 0.03]}
+        p={[0, -h * (sadLid ? 0.14 : 0.08) * R, z(2)]}
+        c={color}
+        line={false}
+        flat
+        seg={20}
+      />
+      <Ball
+        rad={R}
+        s={[(w / 2) * irisK * 0.48, (h / 2) * irisK * 0.55, 0.03]}
+        p={[0, -h * (sadLid ? 0.14 : 0.08) * R, z(3)]}
+        c={EYE}
+        line={false}
+        flat
+        seg={16}
+      />
+      {/* ハイライト（大・小） */}
+      <Ball
+        rad={R * (wet ? 0.065 : 0.048)}
+        p={[-side * 0.0 * R - w * 0.18 * R, h * 0.12 * R, z(4)]}
+        c="#FFFFFF"
+        line={false}
+        flat
+        seg={12}
+      />
+      <Ball
+        rad={R * (wet ? 0.035 : 0.024)}
+        p={[w * 0.16 * R, -h * 0.25 * R, z(4)]}
+        c="#FFFFFF"
+        line={false}
+        flat
+        seg={10}
+      />
+      {/* まぶたを下ろす部分（肌の色で白目の上を隠す。怒り・半目・悲しい） */}
+      {ex === "angry" || ex === "sly" || sadLid ? (
+        <group position={[0, lidY * R, z(5)]} rotation={[0, 0, side * lidTilt]}>
+          <Ball
+            rad={R}
+            s={[w * 0.75, h * 0.42, 0.03]}
+            p={[0, h * 0.42 * R, 0]}
+            c={skin}
+            line={false}
+            seg={16}
+          />
+        </group>
+      ) : null}
+      {/* 太い上まぶた（外側を少しはね上げる） */}
+      <group position={[0, lidY * R, z(6)]} rotation={[0, 0, side * lidTilt]}>
+        <Pill
+          rad={0.026 * R}
+          len={(w + 0.04) * R}
+          r={[0, 0, Math.PI / 2]}
+          c={EYE}
+          line={false}
+          flat
+        />
+        <Pill
+          rad={0.02 * R}
+          len={0.07 * R}
+          p={[side * (w / 2 + 0.02) * R, 0.015 * R, 0]}
+          r={[0, 0, -side * 1.0]}
+          c={EYE}
+          line={false}
+          flat
+        />
+        {lashes ? (
+          <>
+            <Pill
+              rad={0.014 * R}
+              len={0.07 * R}
+              p={[side * (w / 2 - 0.01) * R, 0.04 * R, 0]}
+              r={[0, 0, -side * 0.6]}
+              c={EYE}
+              line={false}
+              flat
+            />
+            <Pill
+              rad={0.014 * R}
+              len={0.06 * R}
+              p={[side * (w / 2 - 0.05) * R, 0.045 * R, 0]}
+              r={[0, 0, -side * 0.35]}
+              c={EYE}
+              line={false}
+              flat
+            />
+          </>
+        ) : null}
+      </group>
+    </At>
+  );
+};
+
 export const Face: React.FC<{
   s: number; // 頭の直径
   expression: Expression;
@@ -92,6 +283,10 @@ export const Face: React.FC<{
   old?: boolean;
   mole?: boolean; // 左目の下のほくろ（親子の手がかりなどに）
   flat?: boolean; // 平らな面に貼る（ブロック人形）
+  eyeStyle?: "dot" | "anime"; // 目の描き方：dot＝点の目（まるっこい人形）、anime＝白目と色つきの瞳の大きな目（ブロック人形）
+  eyeColor?: string; // 瞳の色（anime のとき）
+  lashes?: boolean; // まつげ（anime のとき）
+  skin?: string; // 肌の色（anime の目でまぶたを下ろすときに使う）
 }> = ({
   s,
   expression: ex,
@@ -103,6 +298,10 @@ export const Face: React.FC<{
   old,
   mole,
   flat = false,
+  eyeStyle = "dot",
+  eyeColor = "#6B4A2E",
+  lashes = false,
+  skin = "#FFDDBF",
 }) => {
   const R = s / 2;
   const ex2 = 0.34; // 目の左右の位置
@@ -110,8 +309,24 @@ export const Face: React.FC<{
   const talk = mouth;
 
   // ---- 目 ----
+  const anime = eyeStyle === "anime";
   const eyes = [-1, 1].map((side) => {
     const x = side * ex2;
+    if (anime)
+      return (
+        <AnimeEye
+          key={side}
+          R={R}
+          side={side}
+          x={side * 0.37}
+          y={ey - 0.02}
+          ex={ex}
+          blink={blink}
+          color={eyeColor}
+          lashes={lashes}
+          skin={skin}
+        />
+      );
     if (ex === "happy" || ex === "smile") {
       // 「∩」の形（笑った目）
       return (
@@ -181,7 +396,9 @@ export const Face: React.FC<{
     sleepy: -0.1,
     cry: -0.45,
   }[ex];
-  const browY = ex === "surprised" ? 0.33 : ex === "sleepy" ? 0.22 : 0.27;
+  const browY =
+    (ex === "surprised" ? 0.33 : ex === "sleepy" ? 0.22 : 0.27) +
+    (anime ? 0.08 : 0); // 大きな目の分だけまゆを上げる
   const brows = [-1, 1].map((side) => {
     const raise = ex === "sly" && side === 1 ? 0.05 : 0;
     const t = ex === "sly" ? (side === 1 ? -0.25 : 0.3) * side : tilt;

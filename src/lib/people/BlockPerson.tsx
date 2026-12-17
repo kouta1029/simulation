@@ -362,6 +362,10 @@ export const BlockPerson: React.FC<PersonProps> = ({
                   old={old}
                   mole={look.mole}
                   flat
+                  eyeStyle="anime"
+                  eyeColor={look.eyeColor}
+                  lashes={b.female}
+                  skin={look.skin}
                 />
                 <BlockHair
                   s={s}
