@@ -100,11 +100,6 @@ export const Town3DScene: React.FC<{
       })
     : undefined;
 
-  // ソフトウェアWebGL（swangle）での描画を約4倍高速化するため、3Dキャンバスのみ65%解像度で描画し
-  // 2Dの字幕・手紙カード・カウンターは1080x1920フル解像度のままシャープに重ねる
-  const canvasW = Math.round(width * 0.65);
-  const canvasH = Math.round(height * 0.65);
-
   return (
     <div
       style={{
@@ -114,12 +109,13 @@ export const Town3DScene: React.FC<{
       }}
     >
       <ThreeCanvas
-        width={canvasW}
-        height={canvasH}
-        gl={{ alpha: true, antialias: false, powerPreference: "high-performance" }}
+        width={width}
+        height={height}
+        dpr={0.75}
+        gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
         style={{
-          width: "100%",
-          height: "100%",
+          position: "absolute",
+          inset: 0,
           backgroundColor: "transparent",
         }}
       >
