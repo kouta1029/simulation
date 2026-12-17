@@ -439,7 +439,7 @@ export const actorsAt = (
         heightOf(body) -
         body.head / 2 +
         pose.lift +
-        pose.sit * Math.max(0, SEAT_H - body.legLen), // 座ると座面の高さまで上がる
+        pose.sit * (SEAT_H - body.legLen), // 座ると腰が座面の高さになる（脚の短い人は上がり、長い人は下がる）
       talking,
       spoon: spoonView(b, key, st, local),
       // 持つ物：電話・スマホを見る動作のときは自動でスマホ

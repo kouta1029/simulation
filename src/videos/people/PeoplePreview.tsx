@@ -123,7 +123,7 @@ export const Lineup: React.FC<{ style?: "round" | "block" }> = ({
   style = "round",
 }) => {
   const frame = useCurrentFrame();
-  const zoom = 170;
+  const zoom = style === "block" ? 140 : 170;
   const rowH = 285;
   const top0 = 200;
   const colW = 230;
@@ -326,7 +326,7 @@ export const Faces: React.FC<{ style?: "round" | "block" }> = ({
   style = "round",
 }) => {
   const frame = useCurrentFrame();
-  const zoom = 190;
+  const zoom = style === "block" ? 150 : 190;
   const rowsLooks = [
     makeLook("man", { glasses: false }),
     makeLook("woman"),

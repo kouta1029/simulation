@@ -1,106 +1,322 @@
-// ブロック人形の髪型：頭（一辺 s の立方体、中心が原点）にかぶせる箱の組み合わせ（輪郭線つき）
+// ブロック人形の髪型：頭（一辺 s の立方体、中心が原点、正面 +z）にかぶせる「土台」＋「束」（角すい）。
+// 束を前髪・横・後ろ・てっぺんに並べて、ふわっとしたアニメ風の髪にする。
 import React from "react";
-import { Cube } from "./Shape";
 import { HairStyle } from "./looks";
+import { RBox, SBall, Spike } from "./SoftShape";
 
-export const BlockHair: React.FC<{ s: number; style: HairStyle; color: string; cap?: string; cowlick?: boolean }> = ({ s, style, color: c, cap, cowlick }) => {
-  const e = s * 0.06; // 頭からはみ出す厚み
-  const top = s / 2 + e;
-  // 頭頂から fr の深さまで覆う（正面では前髪になる）
-  const capBox = (fr: number, k = "cap") => (
-    <Cube key={k} p={[0, top - (fr + e) / 2, 0]} sz={[s + 2 * e, fr + e, s + 2 * e]} c={c} />
-  );
-  // 後ろ：頭頂から y までの板
-  const back = (y: number, k = "back") => (
-    <Cube key={k} p={[0, (top + y) / 2, -s / 2 - e / 2]} sz={[s + 2 * e, top - y, e * 1.2]} c={c} />
-  );
-  // 横：頭頂から y まで、z1（前）〜後ろ端まで
-  const sides = (y: number, z1: number, k = "side") =>
-    [-1, 1].map((side) => (
-      <Cube
-        key={`${k}${side}`}
-        p={[side * (s / 2 + e / 2), (top + y) / 2, (z1 + (-s / 2 - e)) / 2]}
-        sz={[e * 1.2, top - y, z1 + s / 2 + e]}
+const TIE = "#E8475F"; // 髪ゴム
+
+type Chunk = {
+  at: [number, number, number];
+  rx: number;
+  rz: number;
+  len: number;
+  rad: number;
+};
+
+/** 束を並べる。at は s を1とした位置、rx は前後の傾き（π＝真下、+で前へ）、rz は左右の傾き */
+const chunks = (s: number, c: string, list: Chunk[], key: string) =>
+  list.map((k, i) => (
+    <Spike
+      key={`${key}${i}`}
+      p={[k.at[0] * s, k.at[1] * s, k.at[2] * s]}
+      r={[k.rx, 0, k.rz]}
+      rad={k.rad * s}
+      len={k.len * s * 1.7}
+      sides={4}
+      c={c}
+    />
+  ));
+
+/** 前髪：おでこの上から下向き・少し前向きの束（xs で横の位置、lean で横へ流す） */
+const fringe = (xs: number[], len: number, lean = 0): Chunk[] =>
+  xs.map((x, i) => ({ at: [x, 0.5, 0.42], rx: Math.PI - 0.45, rz: lean + (i % 2 ? 0.15 : -0.15) + x * 0.6, len: len * (i % 2 ? 0.85 : 1), rad: 0.15 }));
+/** 横：耳の上から下向き・外向き */
+const sides = (len: number): Chunk[] =>
+  [-1, 1].flatMap((sd) => [
+    { at: [sd * 0.45, 0.32, 0.2], rx: Math.PI - 0.2, rz: sd * -0.55, len, rad: 0.13 },
+    { at: [sd * 0.45, 0.3, -0.15], rx: Math.PI + 0.25, rz: sd * -0.65, len: len * 0.95, rad: 0.13 },
+  ]);
+/** 後ろ：後頭部から下向き・後ろ向き */
+const back = (len: number): Chunk[] =>
+  [-0.32, -0.1, 0.12, 0.32].map((x, i) => ({ at: [x, 0.3, -0.42], rx: Math.PI + 0.65 + (i % 2) * 0.15, rz: x * 0.8, len: len * (i % 2 ? 0.85 : 1), rad: 0.15 }));
+/** てっぺん：外向き・上向きにはねる（根元から外へ放射状） */
+const top = (len: number, n = 8): Chunk[] =>
+  Array.from({ length: n }).map((_, i) => {
+    const a = (i / n) * Math.PI * 2 + 0.3;
+    const x = Math.sin(a) * 0.3;
+    const z = Math.cos(a) * 0.26 - 0.06;
+    return { at: [x, 0.5, z], rx: z * 2.4, rz: -x * 2.6, len: len * (0.75 + (i % 3) * 0.17), rad: 0.15 };
+  });
+
+export const BlockHair: React.FC<{
+  s: number;
+  style: HairStyle;
+  color: string;
+  cap?: string;
+  cowlick?: boolean;
+}> = ({ s, style, color: c, cap, cowlick }) => {
+  // 土台：頭の上半分と後ろ・横をおおう（顔の前は空ける）
+  const base = (down = -0.05) => [
+    <RBox
+      key="b-top"
+      p={[0, 0.3 * s, -0.03 * s]}
+      sz={[s * 1.1, s * 0.5, s * 1.1]}
+      c={c}
+      round={0.3}
+    />,
+    <RBox
+      key="b-back"
+      p={[0, ((0.5 + down) / 2) * s, -0.5 * s]}
+      sz={[s * 1.1, (0.55 - down) * s, s * 0.16]}
+      c={c}
+      round={0.3}
+    />,
+    ...[-1, 1].map((sd) => (
+      <RBox
+        key={`b-side${sd}`}
+        p={[sd * 0.52 * s, 0.22 * s, -0.12 * s]}
+        sz={[s * 0.14, s * 0.5, s * 0.8]}
         c={c}
+        round={0.3}
       />
-    ));
+    )),
+  ];
 
   let parts: React.ReactNode[] = [];
   switch (style) {
     case "short":
-      parts = [capBox(s * 0.18), back(-s * 0.15), ...sides(s * 0.05, s * 0.12)];
-      break;
-    case "sidepart":
       parts = [
-        capBox(s * 0.14),
-        <Cube key="part" p={[-s * 0.12, s / 2 - s * 0.17, s / 2 + e / 2]} sz={[s * 0.78, s * 0.12, e * 1.2]} c={c} />,
-        <Cube key="vol" p={[s * 0.05, top + s * 0.03, 0]} sz={[s * 0.95, s * 0.07, s * 0.9]} c={c} />,
-        back(-s * 0.15),
-        ...sides(s * 0.05, s * 0.1),
+        ...base(),
+        ...chunks(
+          s,
+          c,
+          [
+            ...fringe([-0.3, -0.1, 0.1, 0.3], 0.26),
+            ...sides(0.22),
+            ...back(0.22),
+            ...top(0.26, 7),
+          ],
+          "c",
+        ),
       ];
       break;
     case "spiky":
       parts = [
-        capBox(s * 0.17),
-        back(-s * 0.12),
-        ...sides(s * 0.05, s * 0.12),
-        ...[-0.3, -0.1, 0.1, 0.3].flatMap((x, i) => [
-          <Cube key={`sp${i}`} p={[x * s, top + s * 0.06, s * 0.15]} sz={[s * 0.2, s * 0.16, s * 0.2]} r={[0.4, 0, x * 1.4]} c={c} />,
-          <Cube key={`sq${i}`} p={[x * s, top + s * 0.06, -s * 0.2]} sz={[s * 0.2, s * 0.14, s * 0.2]} r={[-0.3, 0, x * 1.4]} c={c} />,
-        ]),
+        ...base(),
+        ...chunks(
+          s,
+          c,
+          [
+            ...fringe([-0.32, -0.12, 0.08, 0.28], 0.3),
+            ...sides(0.26),
+            ...back(0.28),
+            ...top(0.38, 9),
+          ],
+          "c",
+        ),
+      ];
+      break;
+    case "sidepart":
+      // 前髪を片側へ流す
+      parts = [
+        ...base(),
+        ...chunks(
+          s,
+          c,
+          [
+            ...fringe([-0.34, -0.16, 0.02, 0.2], 0.3, 0.45),
+            ...sides(0.2),
+            ...back(0.2),
+            ...top(0.16, 4),
+          ],
+          "c",
+        ),
       ];
       break;
     case "buzz":
       parts = [
-        <Cube key="b" p={[0, s / 2 - s * 0.03, -s * 0.02]} sz={[s + e * 0.6, s * 0.1, s + e * 0.4]} c={c} />,
-        <Cube key="bb" p={[0, s * 0.15, -s / 2 - e * 0.2]} sz={[s + e * 0.6, s * 0.6, e * 0.6]} c={c} />,
+        <RBox
+          key="buzz"
+          p={[0, 0.32 * s, -0.04 * s]}
+          sz={[s * 1.06, s * 0.42, s * 1.06]}
+          c={c}
+          round={0.3}
+        />,
+        <RBox
+          key="buzzb"
+          p={[0, 0.1 * s, -0.48 * s]}
+          sz={[s * 1.06, s * 0.5, s * 0.12]}
+          c={c}
+          round={0.3}
+        />,
+        ...chunks(s, c, fringe([-0.25, 0, 0.25], 0.12), "c"),
       ];
       break;
     case "bald":
-      // てっぺんは地肌、耳の上と後ろだけ髪
+      // てっぺんは地肌、耳の上と後ろだけ
       parts = [
-        ...[-1, 1].map((side) => (
-          <Cube key={`bs${side}`} p={[side * (s / 2 + e / 2), s * 0.08, -s * 0.18]} sz={[e * 1.2, s * 0.28, s * 0.65]} c={c} />
+        ...[-1, 1].map((sd) => (
+          <RBox
+            key={`bs${sd}`}
+            p={[sd * 0.52 * s, 0.05 * s, -0.18 * s]}
+            sz={[s * 0.14, s * 0.3, s * 0.62]}
+            c={c}
+            round={0.3}
+          />
         )),
-        <Cube key="bk" p={[0, s * 0.08, -s / 2 - e / 2]} sz={[s + 2 * e, s * 0.28, e * 1.2]} c={c} />,
+        <RBox
+          key="bk"
+          p={[0, 0.05 * s, -0.52 * s]}
+          sz={[s * 1.06, s * 0.3, s * 0.12]}
+          c={c}
+          round={0.3}
+        />,
+        ...chunks(
+          s,
+          c,
+          [-1, 1].map((sd) => ({
+            at: [sd * 0.55, 0.05, -0.1] as [number, number, number],
+            rx: Math.PI,
+            rz: sd * -0.6,
+            len: 0.12,
+            rad: 0.08,
+          })),
+          "c",
+        ),
       ];
       break;
     case "bob":
-      parts = [capBox(s * 0.22), back(-s * 0.32), ...sides(-s * 0.32, s / 2 + e)];
+      parts = [
+        ...base(-0.35),
+        ...[-1, 1].map((sd) => (
+          <RBox
+            key={`bob${sd}`}
+            p={[sd * 0.53 * s, -0.02 * s, 0.05 * s]}
+            sz={[s * 0.16, s * 0.75, s * 1.0]}
+            c={c}
+            round={0.3}
+          />
+        )),
+        ...chunks(
+          s,
+          c,
+          [...fringe([-0.3, -0.1, 0.1, 0.3], 0.24), ...top(0.14, 4)],
+          "c",
+        ),
+      ];
       break;
     case "long":
       parts = [
-        capBox(s * 0.2),
-        back(-s * 1.15),
-        ...sides(-s * 0.6, s / 2 + e),
+        ...base(-0.35),
+        ...[-1, 1].map((sd) => (
+          <RBox
+            key={`ls${sd}`}
+            p={[sd * 0.53 * s, -0.15 * s, 0.05 * s]}
+            sz={[s * 0.16, s * 1.0, s * 1.0]}
+            c={c}
+            round={0.3}
+          />
+        )),
+        <RBox
+          key="lb"
+          p={[0, -0.45 * s, -0.5 * s]}
+          sz={[s * 1.1, s * 1.3, s * 0.18]}
+          c={c}
+          round={0.3}
+        />,
+        ...chunks(
+          s,
+          c,
+          [
+            ...fringe([-0.3, -0.1, 0.1, 0.3], 0.24),
+            ...[-0.35, 0, 0.35].map((x) => ({
+              at: [x, -1.05, -0.5] as [number, number, number],
+              rx: Math.PI + 0.1,
+              rz: x * 0.4,
+              len: 0.2,
+              rad: 0.12,
+            })),
+          ],
+          "c",
+        ),
       ];
       break;
     case "ponytail":
       parts = [
-        capBox(s * 0.17),
-        back(-s * 0.2),
-        ...sides(s * 0.0, s * 0.15),
-        <Cube key="tie" p={[0, s * 0.12, -s / 2 - e * 2]} sz={[s * 0.18, s * 0.12, s * 0.12]} c="#D8455B" />,
-        <Cube key="tail" p={[0, -s * 0.25, -s / 2 - e * 2.6]} sz={[s * 0.24, s * 0.65, s * 0.2]} r={[0.15, 0, 0]} c={c} />,
+        ...base(),
+        ...chunks(
+          s,
+          c,
+          [...fringe([-0.28, -0.08, 0.12, 0.3], 0.22), ...sides(0.18)],
+          "c",
+        ),
+        <SBall key="tie" rad={s * 0.09} p={[0, 0.2 * s, -0.62 * s]} c={TIE} />,
+        <RBox
+          key="tail"
+          p={[0, -0.15 * s, -0.7 * s]}
+          sz={[s * 0.24, s * 0.6, s * 0.2]}
+          r={[0.2, 0, 0]}
+          c={c}
+          round={0.4}
+        />,
+        ...chunks(
+          s,
+          c,
+          [
+            {
+              at: [0, -0.42, -0.76],
+              rx: Math.PI + 0.2,
+              rz: 0,
+              len: 0.2,
+              rad: 0.12,
+            },
+          ],
+          "t",
+        ),
       ];
       break;
     case "twintails":
       parts = [
-        capBox(s * 0.2),
-        back(-s * 0.2),
-        ...sides(s * 0.0, s * 0.15),
-        ...[-1, 1].flatMap((side) => [
-          <Cube key={`tt${side}`} p={[side * (s / 2 + s * 0.17), -s * 0.12, -s * 0.12]} sz={[s * 0.22, s * 0.6, s * 0.22]} r={[0, 0, side * 0.12]} c={c} />,
-          <Cube key={`ti${side}`} p={[side * (s / 2 + s * 0.12), s * 0.18, -s * 0.12]} sz={[s * 0.14, s * 0.12, s * 0.16]} c="#D8455B" />,
+        ...base(),
+        ...chunks(s, c, [...fringe([-0.3, -0.1, 0.1, 0.3], 0.24)], "c"),
+        ...[-1, 1].flatMap((sd) => [
+          <SBall
+            key={`ti${sd}`}
+            rad={s * 0.08}
+            p={[sd * 0.6 * s, 0.2 * s, -0.15 * s]}
+            c={TIE}
+          />,
+          <RBox
+            key={`tt${sd}`}
+            p={[sd * 0.68 * s, -0.12 * s, -0.15 * s]}
+            sz={[s * 0.2, s * 0.55, s * 0.2]}
+            r={[0, 0, sd * 0.15]}
+            c={c}
+            round={0.4}
+          />,
+          ...chunks(
+            s,
+            c,
+            [
+              {
+                at: [sd * 0.72, -0.38, -0.15],
+                rx: Math.PI,
+                rz: sd * -0.2,
+                len: 0.18,
+                rad: 0.1,
+              },
+            ],
+            `tc${sd}`,
+          ),
         ]),
       ];
       break;
     case "bun":
       parts = [
-        capBox(s * 0.13),
-        back(-s * 0.12),
-        ...sides(s * 0.08, s * 0.12),
-        <Cube key="bun" p={[0, top + s * 0.1, -s * 0.22]} sz={[s * 0.38, s * 0.28, s * 0.36]} c={c} />,
+        ...base(),
+        ...chunks(s, c, [...fringe([-0.25, 0, 0.25], 0.16)], "c"),
+        <SBall key="bun" rad={s * 0.22} p={[0, 0.62 * s, -0.25 * s]} c={c} />,
       ];
       break;
   }
@@ -110,15 +326,30 @@ export const BlockHair: React.FC<{ s: number; style: HairStyle; color: string; c
       {parts}
       {/* アホ毛（頭のてっぺんでくるっとはねた毛） */}
       {cowlick && !cap ? (
-        <group position={[s * 0.05, top + s * 0.02, s * 0.05]} rotation={[0.2, 0, -0.45]}>
-          <Cube p={[0, s * 0.11, 0]} sz={[s * 0.05, s * 0.22, s * 0.05]} c={c} />
-          <Cube p={[s * 0.05, s * 0.22, 0]} sz={[s * 0.12, s * 0.05, s * 0.05]} r={[0, 0, -0.5]} c={c} />
-        </group>
+        <Spike
+          p={[0.05 * s, 0.55 * s, 0.1 * s]}
+          r={[0.5, 0, -0.6]}
+          rad={0.05 * s}
+          len={0.3 * s}
+          sides={4}
+          c={c}
+        />
       ) : null}
       {cap ? (
         <group>
-          <Cube p={[0, top + s * 0.02, 0]} sz={[s + 2.6 * e, s * 0.26, s + 2.6 * e]} c={cap} />
-          <Cube p={[0, top - s * 0.09, s / 2 + s * 0.2]} sz={[s * 0.9, s * 0.05, s * 0.42]} c={cap} />
+          <RBox
+            p={[0, 0.42 * s, -0.02 * s]}
+            sz={[s * 1.12, s * 0.36, s * 1.12]}
+            c={cap}
+            round={0.35}
+          />
+          <RBox
+            p={[0, 0.26 * s, 0.62 * s]}
+            sz={[s * 0.9, s * 0.05, s * 0.4]}
+            r={[0.12, 0, 0]}
+            c={cap}
+            round={0.4}
+          />
         </group>
       ) : null}
     </group>

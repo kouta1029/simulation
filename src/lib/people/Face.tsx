@@ -411,7 +411,12 @@ export const Face: React.FC<{
         tilt={side * t}
         lift={0.004}
       >
-        <Stroke R={R} len={0.2} w={0.034} c={old ? "#9A9A9A" : EYE} />
+        <Stroke
+          R={R}
+          len={anime ? 0.24 : 0.2}
+          w={anime ? 0.05 : 0.034}
+          c={old ? "#9A9A9A" : EYE}
+        />
       </At>
     );
   });
@@ -431,6 +436,18 @@ export const Face: React.FC<{
         flat
         seg={12}
       />
+      {/* アニメ風の目のときは上の歯を見せる */}
+      {anime && h > 0.05 ? (
+        <Ball
+          rad={R}
+          s={[w * 0.78, h * 0.22, 0.04]}
+          p={[0, h * R * 0.62, 0.012 * R]}
+          c="#FFFFFF"
+          line={false}
+          flat
+          seg={12}
+        />
+      ) : null}
     </>
   );
   if (talk > 0.15 && ex !== "happy" && ex !== "surprised") {

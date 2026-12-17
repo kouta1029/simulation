@@ -8,7 +8,12 @@ const LINE = 0.014; // 輪郭線の太さ
 
 // 2段階の陰（暗い・明るい）。コードで作る小さなグラデーション画像
 const GRAD = (() => {
-  const t = new THREE.DataTexture(new Uint8Array([150, 150, 150, 255, 255, 255, 255, 255]), 2, 1, THREE.RGBAFormat);
+  const t = new THREE.DataTexture(
+    new Uint8Array([150, 150, 150, 255, 255, 255, 255, 255]),
+    2,
+    1,
+    THREE.RGBAFormat,
+  );
   t.minFilter = THREE.NearestFilter;
   t.magFilter = THREE.NearestFilter;
   t.generateMipmaps = false;
@@ -25,11 +30,19 @@ type Common = {
 };
 
 const Mat: React.FC<{ c: string; flat?: boolean }> = ({ c, flat }) =>
-  flat ? <meshBasicMaterial color={c} /> : <meshToonMaterial color={c} gradientMap={GRAD} />;
-const Ink: React.FC = () => <meshBasicMaterial color={INK} side={THREE.BackSide} />;
+  flat ? (
+    <meshBasicMaterial color={c} />
+  ) : (
+    <meshToonMaterial color={c} gradientMap={GRAD} />
+  );
+const Ink: React.FC = () => (
+  <meshBasicMaterial color={INK} side={THREE.BackSide} />
+);
 
 /** 球（s で楕円体にできる） */
-export const Ball: React.FC<Common & { rad: number; s?: [number, number, number]; seg?: number }> = ({ p, r, c, line = true, flat, rad, s = [1, 1, 1], seg = 20 }) => (
+export const Ball: React.FC<
+  Common & { rad: number; s?: [number, number, number]; seg?: number }
+> = ({ p, r, c, line = true, flat, rad, s = [1, 1, 1], seg = 20 }) => (
   <group position={p} rotation={r} scale={s}>
     <mesh>
       <sphereGeometry args={[rad, seg, Math.round(seg * 0.75)]} />
@@ -45,7 +58,9 @@ export const Ball: React.FC<Common & { rad: number; s?: [number, number, number]
 );
 
 /** カプセル（y 方向。len は両端の丸みを含む全長。中心が原点） */
-export const Pill: React.FC<Common & { rad: number; len: number; s?: [number, number, number] }> = ({ p, r, c, line = true, flat, rad, len, s = [1, 1, 1] }) => {
+export const Pill: React.FC<
+  Common & { rad: number; len: number; s?: [number, number, number] }
+> = ({ p, r, c, line = true, flat, rad, len, s = [1, 1, 1] }) => {
   const mid = Math.max(0.0001, len - 2 * rad);
   return (
     <group position={p} rotation={r} scale={s}>
@@ -54,7 +69,13 @@ export const Pill: React.FC<Common & { rad: number; len: number; s?: [number, nu
         <Mat c={c} flat={flat} />
       </mesh>
       {line ? (
-        <mesh scale={[(rad + LINE) / rad, (len + 2 * LINE) / len, (rad + LINE) / rad]}>
+        <mesh
+          scale={[
+            (rad + LINE) / rad,
+            (len + 2 * LINE) / len,
+            (rad + LINE) / rad,
+          ]}
+        >
           <capsuleGeometry args={[rad, mid, 6, 16]} />
           <Ink />
         </mesh>
@@ -64,7 +85,26 @@ export const Pill: React.FC<Common & { rad: number; len: number; s?: [number, nu
 };
 
 /** 円柱・円すい台（y 方向。中心が原点） */
-export const Cyl: React.FC<Common & { top: number; bottom: number; h: number; s?: [number, number, number]; seg?: number }> = ({ p, r, c, line = true, flat, top, bottom, h, s = [1, 1, 1], seg = 20 }) => {
+export const Cyl: React.FC<
+  Common & {
+    top: number;
+    bottom: number;
+    h: number;
+    s?: [number, number, number];
+    seg?: number;
+  }
+> = ({
+  p,
+  r,
+  c,
+  line = true,
+  flat,
+  top,
+  bottom,
+  h,
+  s = [1, 1, 1],
+  seg = 20,
+}) => {
   const big = Math.max(top, bottom);
   return (
     <group position={p} rotation={r} scale={s}>
@@ -73,7 +113,9 @@ export const Cyl: React.FC<Common & { top: number; bottom: number; h: number; s?
         <Mat c={c} flat={flat} />
       </mesh>
       {line ? (
-        <mesh scale={[(big + LINE) / big, (h + 2 * LINE) / h, (big + LINE) / big]}>
+        <mesh
+          scale={[(big + LINE) / big, (h + 2 * LINE) / h, (big + LINE) / big]}
+        >
           <cylinderGeometry args={[top, bottom, h, seg]} />
           <Ink />
         </mesh>
@@ -83,14 +125,23 @@ export const Cyl: React.FC<Common & { top: number; bottom: number; h: number; s?
 };
 
 /** 箱（ブロック人形用）。sz は [幅, 高さ, 奥行き] */
-export const Cube: React.FC<Common & { sz: [number, number, number] }> = ({ p, r, c, line = true, flat, sz }) => (
+export const Cube: React.FC<Common & { sz: [number, number, number] }> = ({
+  p,
+  r,
+  c,
+  line = true,
+  flat,
+  sz,
+}) => (
   <group position={p} rotation={r}>
     <mesh>
       <boxGeometry args={sz} />
       <Mat c={c} flat={flat} />
     </mesh>
     {line ? (
-      <mesh scale={sz.map((v) => (v + 2 * LINE) / v) as [number, number, number]}>
+      <mesh
+        scale={sz.map((v) => (v + 2 * LINE) / v) as [number, number, number]}
+      >
         <boxGeometry args={sz} />
         <Ink />
       </mesh>
@@ -99,7 +150,13 @@ export const Cube: React.FC<Common & { sz: [number, number, number] }> = ({ p, r
 );
 
 /** 輪（めがねなど。xy 平面） */
-export const Ring: React.FC<{ p?: [number, number, number]; r?: [number, number, number]; rad: number; tube: number; c: string }> = ({ p, r, rad, tube, c }) => (
+export const Ring: React.FC<{
+  p?: [number, number, number];
+  r?: [number, number, number];
+  rad: number;
+  tube: number;
+  c: string;
+}> = ({ p, r, rad, tube, c }) => (
   <mesh position={p} rotation={r}>
     <torusGeometry args={[rad, tube, 8, 24]} />
     <meshBasicMaterial color={c} />
