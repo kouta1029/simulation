@@ -32626,6 +32626,7 @@ const SubtitleOverlay = ({ aspect, subtitle, role, ruleHook, showHookBanner, loc
                         fontWeight: 900,
                         textAlign: "center",
                         lineHeight: 1.35,
+                        whiteSpace: "pre-line",
                         boxShadow: "0 12px 32px rgba(0,0,0,0.45)"
                     },
                     children: ruleHook
@@ -124662,7 +124663,8 @@ function useSignTexture(bg, border, topText, mainText, bottomText) {
         ctx.textAlign = "center";
         ctx.fillText(topText, 256, 60);
         ctx.fillStyle = "#FFFFFF";
-        ctx.font = '900 72px "Noto Sans JP", sans-serif';
+        const mainFontSize = mainText.length >= 6 ? 52 : 72;
+        ctx.font = `900 ${mainFontSize}px "Noto Sans JP", sans-serif`;
         ctx.fillText(mainText, 256, 152);
         if (bottomText) {
             ctx.fillStyle = "#FF7082";
@@ -128596,7 +128598,7 @@ const CompilationComposer = ({ config })=>{
 };
 
 ;// CONCATENATED MODULE: ./public/voice/ep01-shared-letter/manifest.json
-var manifest_namespaceObject = /*#__PURE__*/JSON.parse('{"episodeId":"ep01-shared-letter","fps":30,"estimated":false,"credits":["VOICEVOX:青山龍星","VOICEVOX:玄野武宏","VOICEVOX:もち子さん"],"totalSeconds":151.631,"totalFrames":4549,"lines":[{"index":1,"cutId":"cut01","beat":"Beat1_Hook","role":"noah","speakerName":"青山龍星","text":"この町では、名前に1文字でも同じ文字がある2人は、絶対に付き合えない。","subtitle":"この町では、名前に『1文字でも同じ文字』がある2人は\\n絶対に付き合えない。","file":"01.wav","speechSeconds":4.597,"pauseAfter":0.45,"startSec":0,"durationSec":5.047,"frames":151,"kana":"コノ\'/マチ\'デワ、ナマエニ\'/イチ\'モジデモ/オナジ\'/モ\'ジガ/ア\'ル/_フタリ\'ワ、ゼッタイニ\'/_ツキアエ\'ナイ"},{"index":2,"cutId":"cut02","beat":"Beat2_World","role":"noah","speakerName":"青山龍星","text":"ほら、さくらとりくは、く、が被っている。2メートル以内に近づいて想いを伝えようとすると、町の警報が鳴り響く。","subtitle":"『さくら』と『りく』は『く』が被っている。\\n2m以内で想いを伝えようとすると赤い警報が鳴る。","file":"02.wav","speechSeconds":8.011,"pauseAfter":0.5,"startSec":5.047,"durationSec":8.511,"frames":255,"kana":"ホ\'ラ、サクラト\'/リク\'ワ、ク\'、ガ\'/コオム\'ッテ/イル\'、ニメ\'エトル/イ\'ナイニ/_チカズ\'イテ/オモ\'イオ/_ツタエヨオト\'/スルト\'、マチ\'ノ/ケエホオガ\'/ナリヒビ\'ク"},{"index":3,"cutId":"cut03","beat":"Beat2_Foreshadow","role":"noah","speakerName":"青山龍星","text":"逃れる方法はたった1つ。役場の改名機で名前を変えること。ただし、名前が切り替わる深夜0時、町のみんなの頭から、古い名前の記憶はすべて消えてしまう。","subtitle":"唯一の方法は役場の『改名機』。\\nただし深夜0時、古い名前の記憶は全員から消える。","file":"03.wav","speechSeconds":10.827,"pauseAfter":0.55,"startSec":13.558,"durationSec":11.377,"frames":341,"kana":"ノガレ\'ル/ホオホオワ\'/タッタ\'/_ヒト\'ツ、ヤクバ\'ノ/カイメエ\'キデ/ナマエオ\'/カエル\'/コト\'、タ\'ダシ、ナマエガ\'/キリカワ\'ル/シ\'ンヤ/ゼロ\'ジ、マチ\'ノ/ミンナ\'ノ/アタマ\'カラ、フル\'イ/ナマエノ\'/キオクワ\'/ス\'ベテ/キエテ\'/シマウ\'"},{"index":4,"cutId":"cut04","beat":"Beat3_Protagonist","role":"noah","speakerName":"青山龍星","text":"主人公のはるは、幼馴染のはるかにずっと恋をしていた。でも2人の名前は、は、と、る、の2文字も被っている。この町で、最悪の組み合わせだった。","subtitle":"主人公『はる』は幼馴染『はるか』に恋をしていた。\\nでも『は』と『る』の2文字被り——最悪の組み合わせ。","file":"04.wav","speechSeconds":11.008,"pauseAfter":0.45,"startSec":24.935,"durationSec":11.458,"frames":344,"kana":"シュジ\'ンコオノ/ハ\'ルワ、オサナナ\'ジミノ/ハ\'ルカニ/ズット\'/コ\'イオ/_シテ\'/イタ\'、デ\'モ/_フタリ\'ノ/ナマエワ\'、ワ\'、ト\'、ル\'、ノ\'/ニ\'モジモ/コオム\'ッテ/イル\'、コノ\'/マチ\'デ、サイアクノ\'/クミアワセダッタ\'"},{"index":5,"cutId":"cut05","beat":"Beat3_Struggle","role":"noah","speakerName":"青山龍星","text":"隣を歩くことも、名前を呼び合って笑い合うこともできない。ただ2メートル離れたまま、目で会話する毎日。","subtitle":"隣を歩くことも、手をつなぐこともできない。\\n2m離れたまま、目だけで会話する毎日。","file":"05.wav","speechSeconds":6.667,"pauseAfter":0.5,"startSec":36.393,"durationSec":7.167,"frames":215,"kana":"トナリオ\'/アル\'_ク/コト\'モ、ナマエオ\'/ヨビアッテ\'/ワライア\'ウ/コト\'モ/デキ\'ナイ、タ\'ダ/ニメ\'エトル/ハ\'ナレタ/ママ\'、メ\'デ/カイワ\'/スル\'/マ\'イニチ"},{"index":6,"cutId":"cut06","beat":"Beat4_Props","role":"noah","speakerName":"青山龍星","text":"それでも2人には、秘密のルールがあった。放課後の公園のベンチ。端と端に座れば警報は鳴らない。そこから、折り紙に書いたメモを滑らせるんだ。","subtitle":"放課後の公園のベンチ。端と端なら警報は鳴らない。\\nそこから折り紙のメモをそっと滑らせた。","file":"06.wav","speechSeconds":9.483,"pauseAfter":0.45,"startSec":43.56,"durationSec":9.933,"frames":298,"kana":"ソレデ\'モ/_フタリ\'ニワ、ヒミツノ\'/ル\'ウルガ/ア\'ッタ、ホオカゴノ\'/コオエンノ\'/ベ\'ンチ、ハ_シト\'/ハシニ\'/スワレ\'バ/ケエホオワ\'/ナラナイ\'、ソコカラ\'、オリ\'ガミニ/カ\'イタ/メ\'モオ/スベラセ\'ル/ン\'ダ"},{"index":7,"cutId":"cut07","beat":"Beat4_Numbers","role":"noah","speakerName":"青山龍星","text":"今日の数学むずかしかったね、雨やみそうだね。好きの2文字だけは書けなかったけれど、気づけば3年間で、交わしたメモはちょうど100通になっていた。","subtitle":"『好き』だけは書けなかったけれど——\\n3年間で交わしたメモは、ちょうど100通になった。","file":"07.wav","speechSeconds":8.981,"pauseAfter":0.55,"startSec":53.493,"durationSec":9.531,"frames":286,"kana":"キョ\'オノ/スウガク\'/ムズカシ\'カッタネ、ア\'メ/ヤミ\'ソオダネ、_スキ\'ノ/ニモジダケワ\'/カケ\'ナカッタケレド、キズ\'ケバ/サンネ\'ンカンデ、カワ_シタ\'/メ\'モワ/チョオド\'/ヒャク\'ツウニ/ナ\'ッテ/イタ\'"},{"index":8,"cutId":"cut08","beat":"Beat5_Crisis","role":"noah","speakerName":"青山龍星","text":"そして迎えた、16歳の相性判定式。ゲートがはるかの運命の相手に選んだのは、共通文字がゼロの、れん、だった。明日の朝から、2人は公式の恋人になる。","subtitle":"16歳の相性判定式。\\n『はるか』と結ばれたのは共通文字ゼロの『れん』だった。","file":"08.wav","speechSeconds":12.427,"pauseAfter":0.5,"startSec":63.024,"durationSec":12.927,"frames":388,"kana":"ソ_シテ\'/ムカエタ\'、ジュウ\'/ロク\'サイノ/アイショオハンテエ\'_シキ、ゲ\'エトガ/ハ\'ルカノ/ウ\'ンメエノ/アイテ\'ニ/エラ\'ンダ/ノワ\'、キョオツウ\'モジガ/ゼ\'ロノ、レ\'ン、ダッタ\'、ア_シタ\'ノ/ア\'サカラ、_フタリ\'ワ/コオ_シキノ\'/コイビトニ\'/ナ\'ル"},{"index":9,"cutId":"cut09","beat":"Beat5_Resolve","role":"noah","speakerName":"青山龍星","text":"もう時間がない。はるは、100通のメモの箱を握りしめたまま、夜の町役場へ走り出した。","subtitle":"もう時間がない。\\nはるは100通の箱を抱え、夜の町役場へ走り出した。","file":"09.wav","speechSeconds":6.197,"pauseAfter":0.4,"startSec":75.951,"durationSec":6.597,"frames":198,"kana":"モ\'オ/ジカンガ\'/ナ\'イ、ハ\'ルワ、ヒャク\'ツウノ/メ\'モノ/ハコオ\'/ニギリシメ\'タ/ママ\'、ヨ\'ルノ/マチヤ\'クバエ/ハシリダ\'_シタ"},{"index":10,"cutId":"cut10","beat":"Beat5_Switch","role":"noah","speakerName":"青山龍星","text":"はるかと1文字も被らない名前、そら。彼女に忘れられてもいい。もう一度最初から、今度こそ隣で恋をするために。","subtitle":"はるかと被らない名前——『そら』。\\n忘れられてもいい。今度こそ隣で恋をするために。","file":"10.wav","speechSeconds":8.437,"pauseAfter":0.45,"startSec":82.548,"durationSec":8.887,"frames":267,"kana":"ハ\'ルカト/イチ\'モジモ/カブラ\'ナイ/ナマエ\'、ソ\'ラ、カ\'ノジョニ/ワスレラレテモ\'/イ\'イ、モオイチド\'/サイショカラ\'、コ\'ンドコソ/トナリデ\'/コ\'イオ/スル\'/タメ\'ニ"},{"index":11,"cutId":"cut11","beat":"Beat6_Flash","role":"noah","speakerName":"青山龍星","text":"深夜0時。町の鐘が鳴った。","subtitle":"深夜0時。町の鐘が鳴った。","file":"11.wav","speechSeconds":2.709,"pauseAfter":0.9,"startSec":91.435,"durationSec":3.609,"frames":108,"kana":"シ\'ンヤ/ゼロ\'ジ、マチ\'ノ/カネガ\'/ナッタ\'"},{"index":12,"cutId":"cut12","beat":"Beat6_Twist1","role":"noah","speakerName":"青山龍星","text":"翌朝、そらは自分の机に残された100通のメモを見て戸惑っていた。自分が誰のために名前を捨てたのか、思い出せない。すれ違った、みお、という少女にも、見覚えがなかった。","subtitle":"翌朝、『そら』は誰のために名前を捨てたのか思い出せない。\\nすれ違った『みお』という少女にも、見覚えがなかった。","file":"12.wav","speechSeconds":11.808,"pauseAfter":0.55,"startSec":95.044,"durationSec":12.358,"frames":371,"kana":"ヨクアサ\'、ソ\'ラワ/ジブンノ\'/_ツクエニ\'/ノコ\'サレタ/ヒャク\'ツウノ/メ\'モオ/ミ\'テ/トマド\'ッテ/イタ\'、ジブンガ\'/ダ\'レノ/タメ\'ニ/ナマエオ\'/_ステタ\'/ノカ\'、オモイダセ\'ナイ、スレチガッタ\'、ミオ\'、ト\'/イウ\'/ショ\'オジョニモ、ミオボエガ\'/ナ\'カッタ"},{"index":13,"cutId":"cut13","beat":"Beat6_Reunion","role":"noah","speakerName":"青山龍星","text":"それでも、手元のメモに導かれて夕焼けのベンチへ行くと、そこには、まったく同じ折り紙の箱を抱えた、みお、が座っていた。","subtitle":"手元のメモに導かれ夕焼けのベンチへ行くと——\\nまったく同じ箱を抱えた『みお』が座っていた。","file":"13.wav","speechSeconds":8.555,"pauseAfter":0.5,"startSec":107.402,"durationSec":9.055,"frames":272,"kana":"ソレデ\'モ、テモト\'ノ/メ\'モニ/ミチビ\'カレテ/ユウヤケノ\'/ベ\'ンチエ/イ_クト\'、ソコニワ\'、マッタク\'/オナジ\'/オリ\'ガミノ/ハコオ\'/カカエタ\'、ミオ\'、ガ\'/スワッテ\'/イタ\'"},{"index":14,"cutId":"cut14","beat":"Beat6_Twist2","role":"noah","speakerName":"青山龍星","text":"彼女もまた、同じ夜に名前を捨てていたのだ。2人はお互いの記憶を失った。けれど、そらとみおには、もう被る文字が1つもない。近づいても、赤い警報は鳴らなかった。","subtitle":"彼女も同じ夜に名前を捨てていた。\\n『そら』と『みお』に被る文字はゼロ。警報は鳴らなかった。","file":"14.wav","speechSeconds":12.544,"pauseAfter":0.6,"startSec":116.457,"durationSec":13.144,"frames":394,"kana":"カ\'ノジョモ/マタ\'、オナジ\'/ヨ\'ルニ/ナマエオ\'/_ステテ\'/イタ\'/ノダ\'、_フタリ\'ワ/オタガイノ\'/キオクオ\'/ウシナッタ\'、ケ\'レド、ソ\'ラト/ミオニワ\'、モ\'オ/コオ\'ムル/モ\'ジガ/_ヒト\'ツモ/ナ\'イ、_チカズ\'イテモ、アカイ\'/ケエホオワ\'/ナラナカッタ\'"},{"index":15,"cutId":"cut15a","beat":"Beat6_Dialogue","role":"sora","speakerName":"玄野武宏","text":"はじめまして。なんだか、ずっと前から君を知ってる気がする。","subtitle":"そら「はじめまして。……なんだか、ずっと前から君を知ってる気がする」","file":"15.wav","speechSeconds":3.797,"pauseAfter":0.35,"startSec":129.601,"durationSec":4.147,"frames":124,"kana":"ハジメマ\'_シテ、ナ\'ンダカ、ズット\'/マ\'エカラ/キミオ\'/シッテ\'ル/キガ\'/スル\'"},{"index":16,"cutId":"cut15b","beat":"Beat6_Dialogue","role":"mio","speakerName":"もち子さん","text":"うん。私も、同じこと思ってた。","subtitle":"みお「うん。私も、同じこと思ってた」","file":"16.wav","speechSeconds":2.805,"pauseAfter":0.65,"startSec":133.748,"durationSec":3.455,"frames":104,"kana":"ウ\'ン、ワタシモ\'、オナジ\'/コト\'/オモ\'ッテタ"},{"index":17,"cutId":"cut16","beat":"Beat7_Outro","role":"noah","speakerName":"青山龍星","text":"記憶が消えても、100通のメモが2人をもう一度引き合わせた。ところで、あなたと好きな人の名前、被っている文字はありますか？ ぜひコメントで教えてください。次に覗く奇妙な町のルールも募集中です。","subtitle":"あなたと好きな人の名前、被っている文字はありますか？\\nコメントで教えてね。次に覗く『町のルール』も募集中！","file":"17.wav","speechSeconds":13.728,"pauseAfter":0.7,"startSec":137.203,"durationSec":14.428,"frames":433,"kana":"キオクガ\'/キエテモ\'、ヒャク\'ツウノ/メ\'モガ/_フタリ\'オ/モオイチド\'/_ヒキア\'ワセタ、トコロ\'デ、アナ\'タト/_スキ\'ナ/_ヒトノ\'/ナマエ\'、コオム\'ッテ/イル\'/モ\'ジワ/アリマ\'_スカ？、ゼ\'_ヒ/コメントデ\'/オシエテ\'/クダサ\'イ、ツギ\'ニ/ノゾ_ク\'/キ\'ミョオナ/マチ\'ノ/ル\'ウルモ/ボシュウチュウデ\'_ス"}]}')
+var manifest_namespaceObject = /*#__PURE__*/JSON.parse('{"episodeId":"ep01-shared-letter","fps":30,"estimated":false,"credits":["VOICEVOX:青山龍星","VOICEVOX:玄野武宏","VOICEVOX:もち子さん"],"totalSeconds":151.623,"totalFrames":4549,"lines":[{"index":1,"cutId":"cut01","beat":"Beat1_Hook","role":"noah","speakerName":"青山龍星","text":"この町では、名前に1文字でも同じ文字がある2人は、絶対に付き合えない。","subtitle":"この町では、名前に『1文字でも同じ文字』がある2人は\\n絶対に付き合えない。","file":"01.wav","speechSeconds":4.597,"pauseAfter":0.45,"startSec":0,"durationSec":5.047,"frames":151,"kana":"コノ\'/マチ\'デワ、ナマエニ\'/イチ\'モジデモ/オナジ\'/モ\'ジガ/ア\'ル/_フタリ\'ワ、ゼッタイニ\'/_ツキアエ\'ナイ"},{"index":2,"cutId":"cut02","beat":"Beat2_World","role":"noah","speakerName":"青山龍星","text":"ほら、さくらとりくは、ク、がかぶっている。2メートル以内に近づいて想いを伝えようとすると、町の警報が鳴り響く。","subtitle":"『さくら』と『りく』は『く』が被っている。\\n2m以内で想いを伝えようとすると赤い警報が鳴る。","file":"02.wav","speechSeconds":7.925,"pauseAfter":0.575,"startSec":5.047,"durationSec":8.5,"frames":255,"kana":"ホ\'ラ、サクラト\'/リク\'ワ、ク\'、ガ\'/カブ\'ッテ/イル\'、ニメ\'エトル/イ\'ナイニ/_チカズ\'イテ/オモ\'イオ/_ツタエヨオト\'/スルト\'、マチ\'ノ/ケエホオガ\'/ナリヒビ\'ク"},{"index":3,"cutId":"cut03","beat":"Beat2_Foreshadow","role":"noah","speakerName":"青山龍星","text":"逃れる方法はたった1つ。役場の改名機で名前を変えること。ただし、名前が切り替わる深夜0時、町のみんなの頭から、古い名前の記憶はすべて消えてしまう。","subtitle":"唯一の方法は役場の『改名機』。\\nただし深夜0時、古い名前の記憶は全員から消える。","file":"03.wav","speechSeconds":10.827,"pauseAfter":0.55,"startSec":13.547,"durationSec":11.377,"frames":341,"kana":"ノガレ\'ル/ホオホオワ\'/タッタ\'/_ヒト\'ツ、ヤクバ\'ノ/カイメエ\'キデ/ナマエオ\'/カエル\'/コト\'、タ\'ダシ、ナマエガ\'/キリカワ\'ル/シ\'ンヤ/ゼロ\'ジ、マチ\'ノ/ミンナ\'ノ/アタマ\'カラ、フル\'イ/ナマエノ\'/キオクワ\'/ス\'ベテ/キエテ\'/シマウ\'"},{"index":4,"cutId":"cut04","beat":"Beat3_Protagonist","role":"noah","speakerName":"青山龍星","text":"主人公のはるは、幼馴染のはるかにずっと恋をしていた。でも2人の名前は、ハ、と、ル、の2文字もかぶっている。この町で、最悪の組み合わせだった。","subtitle":"主人公『はる』は幼馴染『はるか』に恋をしていた。\\nでも『は』と『る』の2文字被り——最悪の組み合わせ。","file":"04.wav","speechSeconds":10.976,"pauseAfter":0.491,"startSec":24.924,"durationSec":11.467,"frames":344,"kana":"シュジ\'ンコオノ/ハ\'ルワ、オサナナ\'ジミノ/ハ\'ルカニ/ズット\'/コ\'イオ/_シテ\'/イタ\'、デ\'モ/_フタリ\'ノ/ナマエワ\'、ハ\'、ト\'、ル\'、ノ\'/ニ\'モジモ/カブ\'ッテ/イル\'、コノ\'/マチ\'デ、サイアクノ\'/クミアワセダッタ\'"},{"index":5,"cutId":"cut05","beat":"Beat3_Struggle","role":"noah","speakerName":"青山龍星","text":"隣を歩くことも、名前を呼び合って笑い合うこともできない。ただ2メートル離れたまま、目で会話する毎日。","subtitle":"隣を歩くことも、手をつなぐこともできない。\\n2m離れたまま、目だけで会話する毎日。","file":"05.wav","speechSeconds":6.667,"pauseAfter":0.5,"startSec":36.391,"durationSec":7.167,"frames":215,"kana":"トナリオ\'/アル\'_ク/コト\'モ、ナマエオ\'/ヨビアッテ\'/ワライア\'ウ/コト\'モ/デキ\'ナイ、タ\'ダ/ニメ\'エトル/ハ\'ナレタ/ママ\'、メ\'デ/カイワ\'/スル\'/マ\'イニチ"},{"index":6,"cutId":"cut06","beat":"Beat4_Props","role":"noah","speakerName":"青山龍星","text":"それでも2人には、秘密のルールがあった。放課後の公園のベンチ。端と端に座れば警報は鳴らない。そこから、折り紙に書いたメモを滑らせるんだ。","subtitle":"放課後の公園のベンチ。端と端なら警報は鳴らない。\\nそこから折り紙のメモをそっと滑らせた。","file":"06.wav","speechSeconds":9.483,"pauseAfter":0.45,"startSec":43.558,"durationSec":9.933,"frames":298,"kana":"ソレデ\'モ/_フタリ\'ニワ、ヒミツノ\'/ル\'ウルガ/ア\'ッタ、ホオカゴノ\'/コオエンノ\'/ベ\'ンチ、ハ_シト\'/ハシニ\'/スワレ\'バ/ケエホオワ\'/ナラナイ\'、ソコカラ\'、オリ\'ガミニ/カ\'イタ/メ\'モオ/スベラセ\'ル/ン\'ダ"},{"index":7,"cutId":"cut07","beat":"Beat4_Numbers","role":"noah","speakerName":"青山龍星","text":"今日の数学むずかしかったね、雨やみそうだね。好きの2文字だけは書けなかったけれど、気づけば3年間で、交わしたメモはちょうど100通になっていた。","subtitle":"『好き』だけは書けなかったけれど——\\n3年間で交わしたメモは、ちょうど100通になった。","file":"07.wav","speechSeconds":8.981,"pauseAfter":0.55,"startSec":53.491,"durationSec":9.531,"frames":286,"kana":"キョ\'オノ/スウガク\'/ムズカシ\'カッタネ、ア\'メ/ヤミ\'ソオダネ、_スキ\'ノ/ニモジダケワ\'/カケ\'ナカッタケレド、キズ\'ケバ/サンネ\'ンカンデ、カワ_シタ\'/メ\'モワ/チョオド\'/ヒャク\'ツウニ/ナ\'ッテ/イタ\'"},{"index":8,"cutId":"cut08","beat":"Beat5_Crisis","role":"noah","speakerName":"青山龍星","text":"そして迎えた、16歳の相性判定式。ゲートがはるかの運命の相手に選んだのは、共通文字がゼロの、れん、だった。明日の朝から、2人は公式の恋人になる。","subtitle":"16歳の相性判定式。\\n『はるか』と結ばれたのは共通文字ゼロの『れん』だった。","file":"08.wav","speechSeconds":12.427,"pauseAfter":0.5,"startSec":63.022,"durationSec":12.927,"frames":388,"kana":"ソ_シテ\'/ムカエタ\'、ジュウ\'/ロク\'サイノ/アイショオハンテエ\'_シキ、ゲ\'エトガ/ハ\'ルカノ/ウ\'ンメエノ/アイテ\'ニ/エラ\'ンダ/ノワ\'、キョオツウ\'モジガ/ゼ\'ロノ、レ\'ン、ダッタ\'、ア_シタ\'ノ/ア\'サカラ、_フタリ\'ワ/コオ_シキノ\'/コイビトニ\'/ナ\'ル"},{"index":9,"cutId":"cut09","beat":"Beat5_Resolve","role":"noah","speakerName":"青山龍星","text":"もう時間がない。はるは、100通のメモの箱を握りしめたまま、夜の町役場へ走り出した。","subtitle":"もう時間がない。\\nはるは100通の箱を抱え、夜の町役場へ走り出した。","file":"09.wav","speechSeconds":6.197,"pauseAfter":0.4,"startSec":75.949,"durationSec":6.597,"frames":198,"kana":"モ\'オ/ジカンガ\'/ナ\'イ、ハ\'ルワ、ヒャク\'ツウノ/メ\'モノ/ハコオ\'/ニギリシメ\'タ/ママ\'、ヨ\'ルノ/マチヤ\'クバエ/ハシリダ\'_シタ"},{"index":10,"cutId":"cut10","beat":"Beat5_Switch","role":"noah","speakerName":"青山龍星","text":"はるかと1文字もかぶらない名前、そら。彼女に忘れられてもいい。もう一度最初から、今度こそ隣で恋をするために。","subtitle":"はるかと被らない名前——『そら』。\\n忘れられてもいい。今度こそ隣で恋をするために。","file":"10.wav","speechSeconds":8.437,"pauseAfter":0.45,"startSec":82.546,"durationSec":8.887,"frames":267,"kana":"ハ\'ルカト/イチ\'モジモ/カブラ\'ナイ/ナマエ\'、ソ\'ラ、カ\'ノジョニ/ワスレラレテモ\'/イ\'イ、モオイチド\'/サイショカラ\'、コ\'ンドコソ/トナリデ\'/コ\'イオ/スル\'/タメ\'ニ"},{"index":11,"cutId":"cut11","beat":"Beat6_Flash","role":"noah","speakerName":"青山龍星","text":"深夜0時。町の鐘が鳴った。","subtitle":"深夜0時。町の鐘が鳴った。","file":"11.wav","speechSeconds":2.709,"pauseAfter":0.9,"startSec":91.433,"durationSec":3.609,"frames":108,"kana":"シ\'ンヤ/ゼロ\'ジ、マチ\'ノ/カネガ\'/ナッタ\'"},{"index":12,"cutId":"cut12","beat":"Beat6_Twist1","role":"noah","speakerName":"青山龍星","text":"翌朝、そらは自分の机に残された100通のメモを見て戸惑っていた。自分が誰のために名前を捨てたのか、思い出せない。すれ違った、みお、という少女にも、見覚えがなかった。","subtitle":"翌朝、『そら』は誰のために名前を捨てたのか思い出せない。\\nすれ違った『みお』という少女にも、見覚えがなかった。","file":"12.wav","speechSeconds":11.808,"pauseAfter":0.55,"startSec":95.042,"durationSec":12.358,"frames":371,"kana":"ヨクアサ\'、ソ\'ラワ/ジブンノ\'/_ツクエニ\'/ノコ\'サレタ/ヒャク\'ツウノ/メ\'モオ/ミ\'テ/トマド\'ッテ/イタ\'、ジブンガ\'/ダ\'レノ/タメ\'ニ/ナマエオ\'/_ステタ\'/ノカ\'、オモイダセ\'ナイ、スレチガッタ\'、ミオ\'、ト\'/イウ\'/ショ\'オジョニモ、ミオボエガ\'/ナ\'カッタ"},{"index":13,"cutId":"cut13","beat":"Beat6_Reunion","role":"noah","speakerName":"青山龍星","text":"それでも、手元のメモに導かれて夕焼けのベンチへ行くと、そこには、まったく同じ折り紙の箱を抱えた、みお、が座っていた。","subtitle":"手元のメモに導かれ夕焼けのベンチへ行くと——\\nまったく同じ箱を抱えた『みお』が座っていた。","file":"13.wav","speechSeconds":8.555,"pauseAfter":0.5,"startSec":107.4,"durationSec":9.055,"frames":272,"kana":"ソレデ\'モ、テモト\'ノ/メ\'モニ/ミチビ\'カレテ/ユウヤケノ\'/ベ\'ンチエ/イ_クト\'、ソコニワ\'、マッタク\'/オナジ\'/オリ\'ガミノ/ハコオ\'/カカエタ\'、ミオ\'、ガ\'/スワッテ\'/イタ\'"},{"index":14,"cutId":"cut14","beat":"Beat6_Twist2","role":"noah","speakerName":"青山龍星","text":"彼女もまた、同じ夜に名前を捨てていたのだ。2人はお互いの記憶を失った。けれど、そらとみおには、もうかぶる文字が1つもない。近づいても、赤い警報は鳴らなかった。","subtitle":"彼女も同じ夜に名前を捨てていた。\\n『そら』と『みお』に被る文字はゼロ。警報は鳴らなかった。","file":"14.wav","speechSeconds":12.448,"pauseAfter":0.685,"startSec":116.455,"durationSec":13.133,"frames":394,"kana":"カ\'ノジョモ/マタ\'、オナジ\'/ヨ\'ルニ/ナマエオ\'/_ステテ\'/イタ\'/ノダ\'、_フタリ\'ワ/オタガイノ\'/キオクオ\'/ウシナッタ\'、ケ\'レド、ソ\'ラト/ミオニワ\'、モ\'オ/カブ\'ル/モ\'ジガ/_ヒト\'ツモ/ナ\'イ、_チカズ\'イテモ、アカイ\'/ケエホオワ\'/ナラナカッタ\'"},{"index":15,"cutId":"cut15a","beat":"Beat6_Dialogue","role":"sora","speakerName":"玄野武宏","text":"はじめまして。なんだか、ずっと前から君を知ってる気がする。","subtitle":"そら「はじめまして。……なんだか、ずっと前から君を知ってる気がする」","file":"15.wav","speechSeconds":3.797,"pauseAfter":0.35,"startSec":129.588,"durationSec":4.147,"frames":124,"kana":"ハジメマ\'_シテ、ナ\'ンダカ、ズット\'/マ\'エカラ/キミオ\'/シッテ\'ル/キガ\'/スル\'"},{"index":16,"cutId":"cut15b","beat":"Beat6_Dialogue","role":"mio","speakerName":"もち子さん","text":"うん。私も、同じこと思ってた。","subtitle":"みお「うん。私も、同じこと思ってた」","file":"16.wav","speechSeconds":2.805,"pauseAfter":0.65,"startSec":133.735,"durationSec":3.455,"frames":104,"kana":"ウ\'ン、ワタシモ\'、オナジ\'/コト\'/オモ\'ッテタ"},{"index":17,"cutId":"cut16","beat":"Beat7_Outro","role":"noah","speakerName":"青山龍星","text":"記憶が消えても、100通のメモが2人をもう一度引き合わせた。ところで、あなたと好きな人の名前、かぶっている文字はありますか？ ぜひコメントで教えてください。次に覗く奇妙な町のルールも募集中です。","subtitle":"あなたと好きな人の名前、被っている文字はありますか？\\nコメントで教えてね。次に覗く『町のルール』も募集中！","file":"17.wav","speechSeconds":13.867,"pauseAfter":0.566,"startSec":137.19,"durationSec":14.433,"frames":433,"kana":"キオクガ\'/キエテモ\'、ヒャク\'ツウノ/メ\'モガ/_フタリ\'オ/モオイチド\'/_ヒキア\'ワセタ、トコロ\'デ、アナ\'タト/_スキ\'ナ/_ヒトノ\'/ナマエ\'、カブ\'ッテ/イル\'/モ\'ジワ/アリマ\'_スカ？、ゼ\'_ヒ/コメントデ\'/オシエテ\'/クダサ\'イ、ツギ\'ニ/ノゾ_ク\'/キ\'ミョオナ/マチ\'ノ/ル\'ウルモ/ボシュウチュウデ\'_ス"}]}')
 ;// CONCATENATED MODULE: ./src/town/episodes/ep01-shared-letter/scenes3d.ts
 /**
  * 第1話「名前に1文字でも同じ文字があると、絶対に付き合えない町」全17カットの3D演出定義。
@@ -129605,18 +129607,18 @@ var manifest_namespaceObject = /*#__PURE__*/JSON.parse('{"episodeId":"ep01-share
             {
                 preset: "Haru",
                 fromPos: [
-                    -0.85,
+                    -1.15,
                     0,
-                    0.6
+                    1.18
                 ],
                 toPos: [
                     0.05,
-                    0.2,
-                    0.08
+                    0,
+                    0.92
                 ],
                 lookAt: [
                     1.2,
-                    0.2,
+                    0,
                     0.08
                 ],
                 pose: "walk",
@@ -129630,13 +129632,13 @@ var manifest_namespaceObject = /*#__PURE__*/JSON.parse('{"episodeId":"ep01-share
                 preset: "Haruka",
                 fromPos: [
                     1.2,
-                    0.2,
+                    0.24,
                     0.08
                 ],
                 lookAt: [
-                    0.05,
-                    0.2,
-                    0.08
+                    0.45,
+                    0.24,
+                    2.4
                 ],
                 pose: "sit",
                 expression: "blush",
@@ -129657,20 +129659,7 @@ var manifest_namespaceObject = /*#__PURE__*/JSON.parse('{"episodeId":"ep01-share
                 pos: [
                     0.7,
                     1.95,
-                    4.3
-                ],
-                lookAt: [
-                    0.7,
-                    1.35,
-                    0
-                ],
-                fov: 42
-            },
-            to: {
-                pos: [
-                    0.7,
-                    2.0,
-                    4.7
+                    4.6
                 ],
                 lookAt: [
                     0.7,
@@ -129678,20 +129667,33 @@ var manifest_namespaceObject = /*#__PURE__*/JSON.parse('{"episodeId":"ep01-share
                     0
                 ],
                 fov: 44
+            },
+            to: {
+                pos: [
+                    0.7,
+                    2.0,
+                    5.0
+                ],
+                lookAt: [
+                    0.7,
+                    1.35,
+                    0
+                ],
+                fov: 45
             }
         },
         actors: [
             {
                 preset: "Haru",
                 fromPos: [
-                    0.15,
-                    0.2,
+                    0.32,
+                    0.24,
                     0.08
                 ],
                 lookAt: [
-                    1.25,
-                    0.2,
-                    0.08
+                    1.05,
+                    0.24,
+                    2.5
                 ],
                 pose: "sit",
                 expression: "blush",
@@ -129703,14 +129705,14 @@ var manifest_namespaceObject = /*#__PURE__*/JSON.parse('{"episodeId":"ep01-share
             {
                 preset: "Haruka",
                 fromPos: [
-                    1.25,
-                    0.2,
+                    1.38,
+                    0.24,
                     0.08
                 ],
                 lookAt: [
-                    0.15,
-                    0.2,
-                    0.08
+                    0.65,
+                    0.24,
+                    2.5
                 ],
                 pose: "sit",
                 expression: "happy",
@@ -129729,25 +129731,25 @@ var manifest_namespaceObject = /*#__PURE__*/JSON.parse('{"episodeId":"ep01-share
         camera: {
             from: {
                 pos: [
-                    0.7,
+                    0.85,
                     2.0,
-                    4.7
+                    5.0
                 ],
                 lookAt: [
-                    0.7,
+                    0.85,
                     1.35,
                     0
                 ],
-                fov: 44
+                fov: 45
             },
             to: {
                 pos: [
-                    0.7,
+                    0.85,
                     2.8,
                     8.6
                 ],
                 lookAt: [
-                    0.7,
+                    0.85,
                     1.6,
                     -2.0
                 ],
@@ -129758,14 +129760,14 @@ var manifest_namespaceObject = /*#__PURE__*/JSON.parse('{"episodeId":"ep01-share
             {
                 preset: "Haru",
                 fromPos: [
-                    0.15,
-                    0.2,
+                    0.32,
+                    0.24,
                     0.08
                 ],
                 lookAt: [
-                    1.25,
-                    0.2,
-                    0.08
+                    1.05,
+                    0.24,
+                    2.5
                 ],
                 pose: "sit",
                 expression: "happy",
@@ -129777,14 +129779,14 @@ var manifest_namespaceObject = /*#__PURE__*/JSON.parse('{"episodeId":"ep01-share
             {
                 preset: "Haruka",
                 fromPos: [
-                    1.25,
-                    0.2,
+                    1.38,
+                    0.24,
                     0.08
                 ],
                 lookAt: [
-                    0.15,
-                    0.2,
-                    0.08
+                    0.65,
+                    0.24,
+                    2.5
                 ],
                 pose: "sit",
                 expression: "happy",
@@ -129854,7 +129856,7 @@ const manifest = manifest_namespaceObject;
 const EP01_CONFIG = {
     id: "ep01-shared-letter",
     title: "名前に1文字でも同じ文字があると、絶対に付き合えない町",
-    ruleHook: "ルール：名前に『1文字でも同じ文字』があると絶対に付き合えない",
+    ruleHook: "ルール：名前に『1文字でも同じ文字』があると\n絶対に付き合えない",
     manifest,
     scenes3d: EP01_SCENES_3D,
     // Roblox Studio録画後に以下を有効化すると自動で映像が差し替わります:
@@ -203123,7 +203125,7 @@ __webpack_require__.u = (chunkId) => {
 })();
 // webpack/runtime/get_full_hash
 (() => {
-__webpack_require__.h = () => ("6b1cc3e27d1ebfaf")
+__webpack_require__.h = () => ("64259ab1668f47ea")
 })();
 // webpack/runtime/global
 (() => {
