@@ -1,3 +1,6 @@
+import { GlbPreview } from "./videos/glb/GlbPreview";
+import { GlbRigPreview } from "./videos/glb/GlbRigPreview";
+import { GLB_DEMO_FRAMES, GlbDemo } from "./videos/glb/GlbDemo";
 import { Composition, Folder } from "remotion";
 import {
   CHECKOUT_DURATION,
@@ -96,6 +99,31 @@ export const RemotionRoot: React.FC = () => {
           component={Wardrobe}
           defaultProps={{ style: "block" as const }}
           durationInFrames={90}
+          fps={FPS}
+          width={W}
+          height={H}
+        />
+        <Composition
+          id="Glb-Preview"
+          component={GlbPreview}
+          defaultProps={{ src: "models/characters/blue-hoodie.glb" }}
+          durationInFrames={30}
+          fps={FPS}
+          width={W}
+          height={H}
+        />
+        <Composition
+          id="Glb-Rig"
+          component={GlbRigPreview}
+          durationInFrames={90}
+          fps={FPS}
+          width={W}
+          height={H}
+        />
+        <Composition
+          id="Glb-Demo"
+          component={GlbDemo}
+          durationInFrames={GLB_DEMO_FRAMES}
           fps={FPS}
           width={W}
           height={H}
